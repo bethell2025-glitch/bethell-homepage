@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>관리자 | 벧엘실버요양원</title>
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <meta name="robots" content="noindex">
+</head>
+<body data-page="admin" data-root="../">
+<main>
+  <div class="page-head"><div class="container"><span class="eyebrow">ADMIN</span><h1>월간식단표 · 월간계획표 올리기</h1><p>가장 최근에 올린 파일 1개가 홈페이지에 보여요</p></div></div>
+  <div class="container section">
+    <div class="box" style="margin-bottom:1rem">
+      <label class="field" style="margin:0">관리자 비밀번호<input id="adminPw" type="password" autocomplete="current-password"></label>
+      <p class="note" style="margin-bottom:0">비밀번호는 이 화면에 저장되지 않고, 올릴 때만 서버로 전달돼요.</p>
+    </div>
+    <div class="grid-3">
+      <form class="box" data-upload="meal">
+        <h3>🥗 월간식단표 올리기</h3>
+        <label class="field">PDF 또는 사진<input type="file" name="file" accept="application/pdf,image/jpeg,image/png,image/webp"></label>
+        <button class="btn" type="submit">올리기</button>
+        <p class="form-msg" role="status"></p>
+      </form><form class="box" data-upload="program">
+        <h3>📅 월간계획표 올리기</h3>
+        <label class="field">PDF 또는 사진<input type="file" name="file" accept="application/pdf,image/jpeg,image/png,image/webp"></label>
+        <button class="btn" type="submit">올리기</button>
+        <p class="form-msg" role="status"></p>
+      </form>
+    </div>
+    <p class="note">PDF · JPG · PNG · WEBP, 10MB 이하. 새로 올리면 이전 파일 대신 새 파일이 보여요.</p>
+  </div>
+</main>
+  <script src="../config/app-config.js"></script>
+  <script src="../assets/js/navigation.js"></script>
+  <script src="../assets/js/common.js"></script>
+  <script src="../assets/js/admin.js"></script>
+</body>
+</html>
