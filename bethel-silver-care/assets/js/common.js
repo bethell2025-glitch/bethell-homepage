@@ -33,16 +33,11 @@
 
 // 첫 화면 슬라이드 (옆으로 밀리는 효과, 5초마다 자동, 화살표·점·손가락 밀기로 이동)
 (function () {
-  var slides = document.querySelectorAll('#slider .slide'), dotsBox = document.getElementById('dots'), box = document.getElementById('slider');
-  if (!slides.length) return;
-  var i = 0, timer, started = false;
-  slides.forEach(function (_, n) {
-    var d = document.createElement('button');
-    d.type = 'button'; d.setAttribute('aria-label', (n + 1) + '번 슬라이드');
-    d.addEventListener('click', function () { go(n, n > i ? 1 : -1); });
-    dotsBox.appendChild(d);
-  });
+  var box = document.getElementById('slider'), dotsBox = document.getElementById('dots');
+  if (!box) return;
+  var slides = [], i = 0, timer, started = false;
   function go(n, dir) {
+    if (!slides.length) return;
     n = (n + slides.length) % slides.length; dir = dir || 1;
     var cur = slides[i], nxt = slides[n];
     if (started && cur !== nxt) {
@@ -55,7 +50,17 @@
     } else { nxt.classList.add('is-active'); }
     started = true; i = n;
     dotsBox.querySelectorAll('button').forEach(function (d, k) { d.classList.toggle('is-active', k === i); });
-    clearInterval(timer); timer = setInterval(function () { go(i + 1, 1); }, 5000);
+    clearInterval(timer); if (slides.length > 1) timer = setInterval(function () { go(i + 1, 1); }, 5000);
+  }
+  function init() { // 슬라이드 개수가 바뀔 때마다 다시 준비
+    slides = box.querySelectorAll('.slide'); dotsBox.textContent = ''; i = 0; started = false; clearInterval(timer);
+    slides.forEach(function (_, n) {
+      var d = document.createElement('button'); d.type = 'button'; d.setAttribute('aria-label', (n + 1) + '번 슬라이드');
+      d.addEventListener('click', function () { go(n, n > i ? 1 : -1); }); dotsBox.appendChild(d);
+    });
+    var many = slides.length > 1; // 사진이 1장이면 화살표·점 숨김
+    box.querySelectorAll('.arrow').forEach(function (a) { a.hidden = !many; }); dotsBox.hidden = !many;
+    go(0);
   }
   document.getElementById('prev').addEventListener('click', function () { go(i - 1, -1); });
   document.getElementById('next').addEventListener('click', function () { go(i + 1, 1); });
@@ -65,7 +70,26 @@
     if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null;
     if (Math.abs(dx) > 40) go(i + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
   });
-  go(0);
+  window.initSlider = init; init();
+})();
+
+// 관리자가 올린 슬라이드 사진이 있으면 기본 슬라이드 대신 보여주기
+(function () {
+  var box = document.getElementById('slider'); if (!box) return;
+  var API = (window.APP_CONFIG || {}).apiBase || '';
+  fetch(API + '/api/data?name=slides').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) {
+    var items = d.items || []; if (!items.length) return;
+    box.querySelectorAll('.slide').forEach(function (s) { s.remove(); });
+    var anchor = box.querySelector('.arrow--prev');
+    items.forEach(function (s) {
+      var el = document.createElement('div'); el.className = 'slide' + (s.title || s.sub ? '' : ' slide--plain');
+      el.style.setProperty('--photo', 'url("' + API + '/api/img?k=' + encodeURIComponent(s.key) + '") center / cover no-repeat');
+      if (s.title) { var h = document.createElement('h2'); h.textContent = s.title; el.appendChild(h); }
+      if (s.sub) { var p = document.createElement('p'); p.textContent = s.sub; el.appendChild(p); }
+      box.insertBefore(el, anchor);
+    });
+    if (window.initSlider) window.initSlider();
+  }).catch(function () {});
 })();
 
 // 공지사항 탭 (전체 / 공지사항 / 가정통신문)

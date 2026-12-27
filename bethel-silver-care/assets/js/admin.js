@@ -93,6 +93,26 @@
       .then(function () { msg.textContent = '올렸어요! 갤러리에서 확인해 보세요.'; gf.reset(); showGallery(); }).catch(bad(msg));
   });
 
+  // 첫 화면 슬라이드 사진 (최대 8장)
+  var slideCount = 0;
+  function showSlides() {
+    var ul = $('#slideList'); if (!ul) return;
+    load('slides').then(function (d) {
+      var items = d.items || []; slideCount = items.length; ul.textContent = '';
+      items.forEach(function (s, n) { row(ul, (n + 1) + '번째 · ' + (s.title || '(글 없음)'), s.key, function () { del('slides', s.id, showSlides); }); });
+      if (!items.length) ul.innerHTML = '<li><span>등록된 슬라이드 사진이 없어요. 지금은 기본 초록 슬라이드가 보여요.</span></li>';
+    });
+  }
+  var sf = $('#slideForm');
+  if (sf) sf.addEventListener('submit', function (e) {
+    e.preventDefault(); var msg = $('.form-msg', sf); if (!ready(msg)) return;
+    var files = sf.elements.images.files; if (!files.length) { msg.textContent = '올릴 사진을 선택해 주세요.'; return; }
+    if (slideCount + files.length > 8) { msg.textContent = '슬라이드는 최대 8장까지예요. (지금 ' + slideCount + '장)'; return; }
+    msg.textContent = '올리는 중입니다…';
+    upAll(files).then(function (keys) { return keys.reduce(function (p, k) { return p.then(function () { return call('/api/data?name=slides', json({ key: k, title: sf.elements.title.value, sub: sf.elements.sub.value })); }); }, Promise.resolve()); })
+      .then(function () { msg.textContent = '올렸어요! 홈페이지 첫 화면에서 확인해 보세요.'; sf.reset(); showSlides(); }).catch(bad(msg));
+  });
+
   // 팝업 저장
   var uf = $('#popupForm'), curImage = '';
   if (uf) {
@@ -110,5 +130,5 @@
       }).then(function () { msg.textContent = el.enabled.checked ? '저장했어요! 홈페이지 첫 화면에 팝업이 떠요.' : '저장했어요. 팝업은 꺼진 상태예요.'; el.image.value = ''; el.clearimg.checked = false; }).catch(bad(msg));
     });
   }
-  showPosts(); showGallery();
+  showPosts(); showGallery(); showSlides();
 })();
