@@ -1,21 +1,114 @@
-// 관리자: 식단표 / 월간계획표 올리기
-document.querySelectorAll('form[data-upload]').forEach(function (f) {
-  f.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var msg = f.querySelector('.form-msg');
-    var pw = document.getElementById('adminPw').value;
-    var file = f.elements['file'].files[0];
-    if (!pw) { msg.textContent = '관리자 비밀번호를 먼저 입력해 주세요.'; return; }
-    if (!file) { msg.textContent = '올릴 파일을 선택해 주세요.'; return; }
-    if (file.size > 10 * 1024 * 1024) { msg.textContent = '파일이 너무 커요. 10MB 이하로 올려 주세요.'; return; }
-    var fd = new FormData(); fd.append('type', f.dataset.upload); fd.append('file', file);
-    msg.textContent = '올리는 중입니다…';
-    fetch(((window.APP_CONFIG || {}).apiBase || '') + '/api/uploads', { method: 'POST', headers: { Authorization: 'Bearer ' + pw }, body: fd })
-      .then(function (r) {
-        var text = { 200: '올렸어요! 홈페이지에서 확인해 보세요.', 401: '비밀번호가 맞지 않아요.', 413: '파일이 너무 커요.', 415: 'PDF 또는 JPG·PNG·WEBP 사진만 올릴 수 있어요.', 500: '서버 설정이 아직 끝나지 않았어요. 안내 페이지의 ② 단계를 확인해 주세요.' }[r.status];
-        msg.textContent = text || '올리지 못했어요. 잠시 뒤 다시 시도해 주세요.';
-        if (r.ok) f.reset();
-      })
-      .catch(function () { msg.textContent = '서버에 연결할 수 없어요. (미리보기 화면에서는 올리기가 동작하지 않아요)'; });
+// 관리자 화면: 식단·계획표 / 공지·소식 / 갤러리 / 팝업 관리
+(function () {
+  var API = (window.APP_CONFIG || {}).apiBase || '';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var CAT = { notice: '공지사항', letter: '가정통신문', activity: '활동소식' };
+  var ERR = { 401: '비밀번호가 맞지 않아요.', 413: '파일이 너무 커요.', 415: 'PDF 또는 JPG·PNG·WEBP 사진만 올릴 수 있어요.', 500: '서버 설정이 아직 끝나지 않았어요.' };
+  var pw = function () { return $('#adminPw').value; };
+  function call(path, opt) {
+    opt = opt || {}; opt.headers = Object.assign({ Authorization: 'Bearer ' + pw() }, opt.headers || {});
+    return fetch(API + path, opt).then(function (r) {
+      if (!r.ok) throw new Error(ERR[r.status] || '실패했어요. 잠시 뒤 다시 시도해 주세요.');
+      return r.json().catch(function () { return {}; });
+    });
+  }
+  function ready(msg) { if (pw()) return true; msg.textContent = '관리자 비밀번호를 먼저 입력해 주세요.'; return false; }
+  function bad(msg) { return function (e) { msg.textContent = e instanceof TypeError ? '서버에 연결할 수 없어요. (미리보기 화면에서는 동작하지 않아요)' : e.message; }; }
+  function json(body) { return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }; }
+  function upImg(file) {
+    if (file.size > 8 * 1024 * 1024) return Promise.reject(new Error('사진 한 장은 8MB 이하로 올려 주세요.'));
+    var fd = new FormData(); fd.append('file', file);
+    return call('/api/img', { method: 'POST', body: fd }).then(function (r) { return r.key; });
+  }
+  function upAll(files) { // 사진 여러 장을 차례로 올림
+    var keys = [];
+    return Array.from(files).reduce(function (p, f) { return p.then(function () { return upImg(f).then(function (k) { keys.push(k); }); }); }, Promise.resolve()).then(function () { return keys; });
+  }
+  function load(name) { return fetch(API + '/api/data?name=' + name).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); }
+  function row(parent, label, thumb, onDel) {
+    var l = document.createElement('li');
+    if (thumb) { var im = document.createElement('img'); im.src = API + '/api/img?k=' + encodeURIComponent(thumb); im.alt = ''; l.appendChild(im); }
+    var s = document.createElement('span'); s.textContent = label;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn--danger btn--sm'; b.textContent = '삭제';
+    b.onclick = function () { if (confirm('정말 삭제할까요? 되돌릴 수 없어요.')) onDel(); };
+    l.append(s, b); parent.appendChild(l);
+  }
+  function del(name, id, then) {
+    var m = $('#adminMsg'); if (!ready(m)) return; m.textContent = '삭제 중…';
+    call('/api/data?name=' + name + '&id=' + encodeURIComponent(id), { method: 'DELETE' }).then(function () { m.textContent = '삭제했어요.'; then(); }).catch(bad(m));
+  }
+  function showPosts() {
+    var ul = $('#postList'); if (!ul) return;
+    load('posts').then(function (d) {
+      ul.textContent = ''; (d.items || []).forEach(function (p) {
+        row(ul, '[' + (CAT[p.cat] || '') + '] ' + p.title + ' · ' + new Date(p.createdAt).toLocaleDateString('ko-KR'), p.images && p.images[0], function () { del('posts', p.id, showPosts); });
+      });
+      if (!ul.children.length) ul.innerHTML = '<li><span>등록된 글이 없어요.</span></li>';
+    });
+  }
+  function showGallery() {
+    var ul = $('#galleryList'); if (!ul) return;
+    load('gallery').then(function (d) {
+      ul.textContent = ''; (d.items || []).forEach(function (g) { row(ul, g.caption || '(설명 없음)', g.key, function () { del('gallery', g.id, showGallery); }); });
+      if (!ul.children.length) ul.innerHTML = '<li><span>등록된 사진이 없어요.</span></li>';
+    });
+  }
+
+  // 식단표·월간계획표 올리기 / 삭제
+  document.querySelectorAll('form[data-upload]').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+      e.preventDefault(); var msg = $('.form-msg', f), file = f.elements['file'].files[0];
+      if (!ready(msg)) return;
+      if (!file) { msg.textContent = '올릴 파일을 선택해 주세요.'; return; }
+      if (file.size > 10 * 1024 * 1024) { msg.textContent = '파일이 너무 커요. 10MB 이하로 올려 주세요.'; return; }
+      var fd = new FormData(); fd.append('type', f.dataset.upload); fd.append('file', file); msg.textContent = '올리는 중입니다…';
+      call('/api/uploads', { method: 'POST', body: fd }).then(function () { msg.textContent = '올렸어요! 홈페이지에서 확인해 보세요.'; f.reset(); }).catch(bad(msg));
+    });
   });
-});
+  document.querySelectorAll('[data-del-upload]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var msg = $('.form-msg', b.closest('form')); if (!ready(msg)) return;
+      if (!confirm('현재 올린 파일을 삭제하고 기본 안내로 되돌릴까요?')) return;
+      call('/api/uploads?type=' + b.dataset.delUpload, { method: 'DELETE' }).then(function () { msg.textContent = '삭제했어요. 이제 기본 안내가 보여요.'; }).catch(bad(msg));
+    });
+  });
+
+  // 공지·가정통신문·활동소식 올리기
+  var pf = $('#postForm');
+  if (pf) pf.addEventListener('submit', function (e) {
+    e.preventDefault(); var msg = $('.form-msg', pf); if (!ready(msg)) return;
+    var el = pf.elements; if (!el.title.value.trim()) { msg.textContent = '제목을 입력해 주세요.'; return; }
+    msg.textContent = '올리는 중입니다…';
+    upAll(el.images.files).then(function (keys) { return call('/api/data?name=posts', json({ cat: el.cat.value, title: el.title.value, body: el.body.value, images: keys })); })
+      .then(function () { msg.textContent = '올렸어요! 알림마당에서 확인해 보세요.'; pf.reset(); showPosts(); }).catch(bad(msg));
+  });
+
+  // 갤러리 사진 올리기
+  var gf = $('#galleryForm');
+  if (gf) gf.addEventListener('submit', function (e) {
+    e.preventDefault(); var msg = $('.form-msg', gf); if (!ready(msg)) return;
+    var files = gf.elements.images.files; if (!files.length) { msg.textContent = '올릴 사진을 선택해 주세요.'; return; }
+    msg.textContent = '올리는 중입니다…';
+    upAll(files).then(function (keys) { return keys.reduce(function (p, k) { return p.then(function () { return call('/api/data?name=gallery', json({ key: k, caption: gf.elements.caption.value })); }); }, Promise.resolve()); })
+      .then(function () { msg.textContent = '올렸어요! 갤러리에서 확인해 보세요.'; gf.reset(); showGallery(); }).catch(bad(msg));
+  });
+
+  // 팝업 저장
+  var uf = $('#popupForm'), curImage = '';
+  if (uf) {
+    load('popup').then(function (d) {
+      var p = d.item || {}, el = uf.elements; curImage = p.image || '';
+      el.enabled.checked = !!p.enabled; el.title.value = p.title || ''; el.body.value = p.body || ''; el.until.value = p.until || '';
+      $('#popupImgNote').textContent = curImage ? '현재 사진이 등록되어 있어요. 새 사진을 고르면 바뀌어요.' : '';
+    });
+    uf.addEventListener('submit', function (e) {
+      e.preventDefault(); var msg = $('.form-msg', uf); if (!ready(msg)) return;
+      var el = uf.elements, file = el.image.files[0]; msg.textContent = '저장 중입니다…';
+      (file ? upImg(file) : Promise.resolve(el.clearimg.checked ? '' : curImage)).then(function (key) {
+        curImage = key || '';
+        return call('/api/data?name=popup', json({ enabled: el.enabled.checked, title: el.title.value, body: el.body.value, image: curImage, until: el.until.value }));
+      }).then(function () { msg.textContent = el.enabled.checked ? '저장했어요! 홈페이지 첫 화면에 팝업이 떠요.' : '저장했어요. 팝업은 꺼진 상태예요.'; el.image.value = ''; el.clearimg.checked = false; }).catch(bad(msg));
+    });
+  }
+  showPosts(); showGallery();
+})();

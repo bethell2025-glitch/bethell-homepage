@@ -125,3 +125,83 @@ document.querySelectorAll('[data-latest]').forEach(function (box) {
     })
     .catch(function () {});
 });
+
+// 지도 선택 (구글지도 / 카카오맵 / 네이버지도)
+document.querySelectorAll('.maptabs').forEach(function (bar) {
+  bar.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var box = bar.closest('.map-picker');
+    bar.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+    box.querySelectorAll('[data-map-panel]').forEach(function (p) { p.hidden = p.dataset.mapPanel !== b.dataset.map; });
+  });
+});
+
+// ===== 알림마당 글 / 갤러리 / 팝업 : 관리자가 올린 내용 보여주기 =====
+(function () {
+  var API = (window.APP_CONFIG || {}).apiBase || '';
+  var CAT = { notice: '공지', letter: '가정통신문', activity: '활동소식' };
+  var img = function (k) { return API + '/api/img?k=' + encodeURIComponent(k); };
+  var day = function (d) { return new Date(d).toLocaleDateString('ko-KR'); };
+  var get = function (n) { return fetch(API + '/api/data?name=' + n).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
+  function mk(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  function zoom(src) { // 사진 크게 보기
+    var o = mk('div', 'lightbox'), i = mk('img'); i.src = src; i.alt = ''; o.appendChild(i);
+    o.addEventListener('click', function () { o.remove(); }); document.body.appendChild(o);
+  }
+
+  document.querySelectorAll('[data-posts]').forEach(function (box) {
+    get('posts').then(function (d) {
+      var items = d.items || []; if (!items.length) return;
+      box.textContent = '';
+      items.forEach(function (p) {
+        var det = mk('details', 'post'), sum = mk('summary'); det.dataset.itemType = p.cat;
+        sum.append(mk('span', 'post__tag', CAT[p.cat] || ''), mk('span', 'post__title', p.title), mk('time', '', day(p.createdAt)));
+        det.append(sum, mk('div', 'post__body', p.body));
+        (p.images || []).forEach(function (k) { var im = mk('img', 'post__img'); im.src = img(k); im.alt = ''; im.loading = 'lazy'; im.onclick = function () { zoom(img(k)); }; det.appendChild(im); });
+        box.appendChild(det);
+      });
+    });
+  });
+  document.querySelectorAll('[data-posts-home]').forEach(function (ul) {
+    get('posts').then(function (d) {
+      var items = (d.items || []).slice(0, 3); if (!items.length) return;
+      ul.textContent = '';
+      items.forEach(function (p) { var li = mk('li'), a = mk('a', '', p.title); a.href = 'notice.html'; li.append(a, mk('time', '', day(p.createdAt))); ul.appendChild(li); });
+    });
+  });
+  document.querySelectorAll('[data-gallery]').forEach(function (box) {
+    var list = box.querySelector('.gallery__list'), fb = box.querySelector('.gallery__fallback');
+    get('gallery').then(function (d) {
+      var items = d.items || []; if (!items.length) return;
+      items.forEach(function (g) {
+        var f = mk('figure'), im = mk('img'); im.src = img(g.key); im.alt = g.caption || ''; im.loading = 'lazy'; im.onclick = function () { zoom(img(g.key)); };
+        f.appendChild(im); if (g.caption) f.appendChild(mk('figcaption', '', g.caption)); list.appendChild(f);
+      });
+      if (fb) fb.hidden = true;
+    });
+  });
+  document.querySelectorAll('[data-gallery-home]').forEach(function (box) {
+    get('gallery').then(function (d) {
+      var items = (d.items || []).slice(0, 4); if (!items.length) return;
+      box.textContent = '';
+      items.forEach(function (g) { var t = mk('a', 'tile tile--photo'); t.href = 'gallery.html'; t.style.backgroundImage = 'url("' + img(g.key) + '")'; t.setAttribute('aria-label', g.caption || '갤러리 사진'); box.appendChild(t); });
+    });
+  });
+
+  // 첫 화면 팝업 (오늘 하루 보지 않기)
+  if (document.body.dataset.page === 'index') get('popup').then(function (d) {
+    var p = d.item; if (!p || !p.enabled || (!p.title && !p.body && !p.image)) return;
+    if (p.until && new Date(p.until + 'T23:59:59') < new Date()) return;
+    var today = new Date().toLocaleDateString('sv'), key = 'popupHide:' + (p.updatedAt || '');
+    try { if (localStorage.getItem(key) === today) return; } catch (e) {}
+    var ov = mk('div', 'popup'), box = mk('div', 'popup__box'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', p.title || '안내');
+    if (p.image) { var im = mk('img', 'popup__img'); im.src = img(p.image); im.alt = ''; box.appendChild(im); }
+    if (p.title) box.appendChild(mk('h2', 'popup__title', p.title));
+    if (p.body) box.appendChild(mk('p', 'popup__text', p.body));
+    var bar = mk('div', 'popup__bar'), hide = mk('button', '', '오늘 하루 보지 않기'), close = mk('button', 'popup__close', '닫기');
+    hide.type = close.type = 'button';
+    hide.onclick = function () { try { localStorage.setItem(key, today); } catch (e) {} ov.remove(); };
+    close.onclick = function () { ov.remove(); };
+    bar.append(hide, close); box.appendChild(bar); ov.appendChild(box); document.body.appendChild(ov); close.focus();
+  });
+})();
