@@ -22,6 +22,7 @@
       <button type="button" data-target="a-posts" aria-pressed="false">공지·소식</button>
       <button type="button" data-target="a-gallery" aria-pressed="false">갤러리</button>
       <button type="button" data-target="a-slides" aria-pressed="false">슬라이드</button>
+      <button type="button" data-target="a-about" aria-pressed="false">소개글</button>
       <button type="button" data-target="a-popup" aria-pressed="false">팝업</button>
     </div>
     <section data-panel="a-files">
@@ -84,6 +85,21 @@
       <p class="note">이동 페이지와 글씨는 여러 장을 한꺼번에 올리면 모든 사진에 똑같이 들어가요. 사진마다 다르게 하려면 한 장씩 올려 주세요. 이동 페이지를 바꾸려면 슬라이드를 삭제하고 다시 올려 주세요. 사진은 올린 순서대로 보이고, 최대 8장이에요.</p>
       <h2>등록된 슬라이드</h2>
       <ul class="adm-list" id="slideList"></ul>
+    </section>
+    <section data-panel="a-about" hidden>
+      <form class="box" id="aboutForm">
+        <h3>📝 인사말 · 요양원소개 고치기</h3>
+        <label class="field">인사말 한 줄 문구<input type="text" name="gquote" maxlength="100"></label>
+        <label class="field">인사말 본문 (줄바꿈이 그대로 보여요)<textarea name="gbody" rows="7" maxlength="3000"></textarea></label>
+        <label class="field">인사말 서명<input type="text" name="gsign" maxlength="80"></label>
+        <label class="field">요양원소개 글 (선택, 시설 개요 위에 나와요)<textarea name="intro" rows="5" maxlength="3000"></textarea></label>
+        <label class="field">시설 개요 표 (한 줄에 “항목 | 내용” 하나씩)<textarea name="overview" rows="8" maxlength="1500"></textarea></label>
+        <label class="field">층별 시설 안내 (한 줄에 “층 | 내용” 하나씩)<textarea name="floors" rows="5" maxlength="1500"></textarea></label>
+        <button class="btn" type="submit">저장</button>
+        <button class="btn btn--danger" type="button" id="aboutReset">처음 내용으로 되돌리기</button>
+        <p class="form-msg" role="status"></p>
+      </form>
+      <p class="note">칸을 비우고 저장하면 그 부분은 처음 내용으로 보여요. 표에서 주소·전화·이메일은 자동으로 눌러져요. 가운데 세로줄(|)로 항목과 내용을 나눠 주세요.</p>
     </section>
     <section data-panel="a-popup" hidden>
       <form class="box" id="popupForm">

@@ -234,3 +234,33 @@ document.querySelectorAll('.maptabs').forEach(function (bar) {
     bar.append(hide, close); box.appendChild(bar); ov.appendChild(box); document.body.appendChild(ov); close.focus();
   });
 })();
+
+// ===== 벧엘소개: 관리자가 고친 인사말·요양원소개 보여주기 (비어 있으면 처음 내용 그대로) =====
+(function () {
+  if (!document.querySelector('[data-about]')) return;
+  var API = (window.APP_CONFIG || {}).apiBase || '';
+  var one = function (k) { return document.querySelector('[data-about="' + k + '"]'); };
+  function cell(td, label, text) { // 전화·메일·주소는 자동으로 눌러지게
+    var a = null;
+    if (label === '주소') { a = document.createElement('a'); a.className = 'addr'; a.href = 'https://map.kakao.com/link/search/' + encodeURIComponent(text); a.target = '_blank'; a.rel = 'noopener'; }
+    else if (/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(text)) { a = document.createElement('a'); a.href = 'mailto:' + text; }
+    else if (label !== '팩스' && /^(\d{2,4}-\d{3,4}-\d{4}|\d{4}-\d{4})$/.test(text)) { a = document.createElement('a'); a.href = 'tel:' + text; }
+    if (a) { a.textContent = text; td.appendChild(a); } else td.textContent = text;
+  }
+  function table(box, text, stack) { // "항목 | 내용" 줄들을 표로
+    var rows = text.split('\n').map(function (l) { var i = l.indexOf('|'); return i < 0 ? null : [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }).filter(function (r) { return r && r[0] && r[1]; });
+    if (!rows.length || !box) return;
+    var wrap = document.createElement('div'), t = document.createElement('table'); wrap.className = 'table-wrap'; t.className = 'table' + (stack ? ' table--stack' : '');
+    rows.forEach(function (r) { var tr = t.insertRow(), th = document.createElement('th'), td = tr.insertCell(); th.textContent = r[0]; tr.insertBefore(th, td); cell(td, r[0], r[1]); });
+    wrap.appendChild(t); box.textContent = ''; box.appendChild(wrap);
+  }
+  fetch(API + '/api/data?name=about').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) {
+    var a = d.item || {};
+    if (a.gquote && one('quote')) one('quote').textContent = '\u201c' + a.gquote + '\u201d';
+    if (a.gbody && one('gbody')) one('gbody').textContent = a.gbody;
+    if (a.gsign && one('sign')) one('sign').textContent = a.gsign;
+    if (a.intro && one('introtext')) { one('introtext').textContent = a.intro; one('introtext').hidden = false; }
+    if (a.overview) table(one('overview'), a.overview, true);
+    if (a.floors) table(one('floors'), a.floors, false);
+  }).catch(function () {});
+})();

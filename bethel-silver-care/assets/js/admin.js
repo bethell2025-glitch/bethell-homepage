@@ -115,6 +115,31 @@
       .then(function () { msg.textContent = '올렸어요! 홈페이지 첫 화면에서 확인해 보세요.'; sf.reset(); showSlides(); }).catch(bad(msg));
   });
 
+  // 인사말·요양원소개 글 고치기
+  var DEF = {
+    gquote: '오늘도 어르신 곁에서 정성을 다합니다',
+    gbody: '안녕하십니까. 벧엘실버요양원 시설장 박종성 입니다. 정원 29인의 따뜻한 가족 규모 속에서 어르신 한 분 한 분의 존엄과 편안함을 최우선으로 모시고 있습니다.\n\n어르신께는 내 집 같은 편안함을, 보호자님께는 믿고 맡길 수 있는 안심을 드리겠습니다.',
+    gsign: '벧엘실버요양원 시설장 박종성',
+    intro: '',
+    overview: '시설명 | 벧엘실버요양원\n시설 종류 | 노인요양시설\n정원 | 29인\n시설장 | 박종성\n주소 | 경기도 포천시 내촌면 금강로3029번길 3\n전화 | 1660-4382\n팩스 | 031-534-4382\n이메일 | bethell2025@gmail.com',
+    floors: '지하 | 대프로그램실 / 식당 / 주방 / 비상재난대비시설 / 세탁실 / 기계실\n1층 | 사무 / 간호 / 물리치료 / 봉사자실\n2층 | 2인실 9실 / 거실 / 보호사실\n3층 | 1인실 8실 / 3인실 1실 / 프로그램실'
+  };
+  var af = $('#aboutForm');
+  if (af) {
+    var fillAbout = function (doc) { Object.keys(DEF).forEach(function (k) { af.elements[k].value = doc && doc[k] ? doc[k] : DEF[k]; }); };
+    fillAbout(null); load('about').then(function (d) { fillAbout(d.item); });
+    af.addEventListener('submit', function (e) {
+      e.preventDefault(); var msg = $('.form-msg', af); if (!ready(msg)) return; msg.textContent = '저장 중입니다…';
+      var body = {}; Object.keys(DEF).forEach(function (k) { body[k] = af.elements[k].value; });
+      call('/api/data?name=about', json(body)).then(function () { msg.textContent = '저장했어요! 벧엘소개 페이지에서 확인해 보세요.'; }).catch(bad(msg));
+    });
+    $('#aboutReset').addEventListener('click', function () {
+      var msg = $('.form-msg', af); if (!ready(msg)) return;
+      if (!confirm('고친 내용을 모두 지우고 처음 내용으로 되돌릴까요?')) return;
+      call('/api/data?name=about', json({})).then(function () { fillAbout(null); msg.textContent = '처음 내용으로 되돌렸어요.'; }).catch(bad(msg));
+    });
+  }
+
   // 팝업 저장
   var uf = $('#popupForm'), curImage = '';
   if (uf) {
