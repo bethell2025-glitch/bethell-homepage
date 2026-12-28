@@ -99,7 +99,7 @@
     var ul = $('#slideList'); if (!ul) return;
     load('slides').then(function (d) {
       var items = d.items || []; slideCount = items.length; ul.textContent = '';
-      items.forEach(function (s, n) { row(ul, (n + 1) + '번째 · ' + (s.title || '(글 없음)'), s.key, function () { del('slides', s.id, showSlides); }); });
+      items.forEach(function (s, n) { row(ul, (n + 1) + '번째 · ' + (s.title || '(글 없음)') + (s.link ? ' → ' + s.link : ''), s.key, function () { del('slides', s.id, showSlides); }); });
       if (!items.length) ul.innerHTML = '<li><span>등록된 슬라이드 사진이 없어요. 지금은 기본 초록 슬라이드가 보여요.</span></li>';
     });
   }
@@ -108,8 +108,10 @@
     e.preventDefault(); var msg = $('.form-msg', sf); if (!ready(msg)) return;
     var files = sf.elements.images.files; if (!files.length) { msg.textContent = '올릴 사진을 선택해 주세요.'; return; }
     if (slideCount + files.length > 8) { msg.textContent = '슬라이드는 최대 8장까지예요. (지금 ' + slideCount + '장)'; return; }
+    var cu = sf.elements.custom.value.trim();
+    if (cu && !/^https:\/\//.test(cu)) { msg.textContent = '다른 사이트 주소는 https:// 로 시작해야 해요.'; return; }
     msg.textContent = '올리는 중입니다…';
-    upAll(files).then(function (keys) { return keys.reduce(function (p, k) { return p.then(function () { return call('/api/data?name=slides', json({ key: k, title: sf.elements.title.value, sub: sf.elements.sub.value })); }); }, Promise.resolve()); })
+    upAll(files).then(function (keys) { return keys.reduce(function (p, k) { return p.then(function () { return call('/api/data?name=slides', json({ key: k, title: sf.elements.title.value, sub: sf.elements.sub.value, link: sf.elements.custom.value.trim() || sf.elements.link.value })); }); }, Promise.resolve()); })
       .then(function () { msg.textContent = '올렸어요! 홈페이지 첫 화면에서 확인해 보세요.'; sf.reset(); showSlides(); }).catch(bad(msg));
   });
 

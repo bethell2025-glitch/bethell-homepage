@@ -82,10 +82,15 @@
     box.querySelectorAll('.slide').forEach(function (s) { s.remove(); });
     var anchor = box.querySelector('.arrow--prev');
     items.forEach(function (s) {
-      var el = document.createElement('div'); el.className = 'slide' + (s.title || s.sub ? '' : ' slide--plain');
+      var el = document.createElement(s.link ? 'a' : 'div'); el.className = 'slide' + (s.title || s.sub ? '' : ' slide--plain');
+      if (s.link) { // 누르면 지정한 페이지로 이동
+        el.href = s.link; el.setAttribute('aria-label', s.title || '자세히 보기');
+        if (/^https:/.test(s.link)) { el.target = '_blank'; el.rel = 'noopener'; }
+      }
       el.style.setProperty('--photo', 'url("' + API + '/api/img?k=' + encodeURIComponent(s.key) + '") center / cover no-repeat');
       if (s.title) { var h = document.createElement('h2'); h.textContent = s.title; el.appendChild(h); }
       if (s.sub) { var p = document.createElement('p'); p.textContent = s.sub; el.appendChild(p); }
+      if (s.link) { var go = document.createElement('span'); go.className = 'slide__go'; go.textContent = '자세히 보기 ›'; el.appendChild(go); }
       box.insertBefore(el, anchor);
     });
     if (window.initSlider) window.initSlider();
@@ -132,7 +137,7 @@ document.querySelectorAll('[data-latest]').forEach(function (box) {
       var meta = document.createElement('p');
       meta.className = 'note'; meta.style.margin = '0 0 .8rem';
       meta.textContent = '마지막 등록일: ' + new Date(it.uploadedAt).toLocaleDateString('ko-KR');
-      view.appendChild(meta);
+      if (box.dataset.latest !== 'admission') view.appendChild(meta);
       if (it.contentType === 'application/pdf') {
         var fr = document.createElement('iframe');
         fr.src = it.url; fr.title = '등록된 PDF'; fr.className = 'latest__pdf';

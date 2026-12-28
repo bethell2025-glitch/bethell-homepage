@@ -18,7 +18,7 @@
       <p class="form-msg" id="adminMsg" role="status"></p>
     </div>
     <div class="subtabs" role="group" aria-label="관리 메뉴">
-      <button type="button" data-target="a-files" aria-pressed="true">식단·계획표</button>
+      <button type="button" data-target="a-files" aria-pressed="true">식단·계획·입소안내</button>
       <button type="button" data-target="a-posts" aria-pressed="false">공지·소식</button>
       <button type="button" data-target="a-gallery" aria-pressed="false">갤러리</button>
       <button type="button" data-target="a-slides" aria-pressed="false">슬라이드</button>
@@ -37,8 +37,14 @@
         <button class="btn" type="submit">올리기</button>
         <button class="btn btn--danger" type="button" data-del-upload="program">현재 파일 삭제</button>
         <p class="form-msg" role="status"></p>
+      </form><form class="box" data-upload="admission">
+        <h3>📋 입소안내 그림</h3>
+        <label class="field">PDF 또는 사진<input type="file" name="file" accept="application/pdf,image/jpeg,image/png,image/webp"></label>
+        <button class="btn" type="submit">올리기</button>
+        <button class="btn btn--danger" type="button" data-del-upload="admission">현재 파일 삭제</button>
+        <p class="form-msg" role="status"></p>
       </form></div>
-      <p class="note">PDF · JPG · PNG · WEBP, 10MB 이하. 마지막에 올린 파일이 보여요. 삭제하면 기본 안내로 돌아가요.</p>
+      <p class="note">PDF · JPG · PNG · WEBP, 10MB 이하. 마지막에 올린 파일이 보여요. 삭제하면 기본 안내(입소안내는 처음 그림)로 돌아가요.</p>
     </section>
     <section data-panel="a-posts" hidden>
       <form class="box" id="postForm">
@@ -70,10 +76,12 @@
         <label class="field">사진 (가로로 찍은 사진이 좋아요, 장당 8MB 이하)<input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple></label>
         <label class="field">큰 글씨 (선택)<input type="text" name="title" maxlength="60"></label>
         <label class="field">작은 글씨 (선택)<input type="text" name="sub" maxlength="100"></label>
+        <label class="field">누르면 이동할 페이지 (선택)<select name="link"><option value="">이동 없음</option><option value="admission.html">입소안내</option><option value="about.html">벧엘소개</option><option value="service.html">서비스안내</option><option value="program.html">월간계획표</option><option value="meal.html">월간식단안내</option><option value="notice.html">알림마당</option><option value="gallery.html">사진 갤러리</option><option value="contact.html">상담 및 오시는 길</option><option value="volunteer.html">봉사·후원안내</option></select></label>
+        <label class="field">또는 다른 사이트 주소 (선택, https:// 로 시작. 쓰면 위 선택보다 우선해요)<input type="text" name="custom" maxlength="300" placeholder="https://"></label>
         <button class="btn" type="submit">올리기</button>
         <p class="form-msg" role="status"></p>
       </form>
-      <p class="note">글씨는 여러 장을 한꺼번에 올리면 모든 사진에 똑같이 들어가요. 사진마다 다른 글을 넣으려면 한 장씩 올려 주세요. 사진은 올린 순서대로 보이고, 최대 8장이에요.</p>
+      <p class="note">이동 페이지와 글씨는 여러 장을 한꺼번에 올리면 모든 사진에 똑같이 들어가요. 사진마다 다르게 하려면 한 장씩 올려 주세요. 이동 페이지를 바꾸려면 슬라이드를 삭제하고 다시 올려 주세요. 사진은 올린 순서대로 보이고, 최대 8장이에요.</p>
       <h2>등록된 슬라이드</h2>
       <ul class="adm-list" id="slideList"></ul>
     </section>
