@@ -1,0 +1,266 @@
+// 글자 크기 버튼 (작게 / 보통 / 크게)
+(function () {
+  var root = document.documentElement;
+  var buttons = document.querySelectorAll('.size-btns button');
+
+  function apply(size) {
+    root.setAttribute('data-size', size);
+    buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.size === size ? 'true' : 'false');
+    });
+    try { localStorage.setItem('fontSize', size); } catch (e) {}
+  }
+
+  var saved = 'normal';
+  try { saved = localStorage.getItem('fontSize') || 'normal'; } catch (e) {}
+  apply(saved);
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { apply(b.dataset.size); });
+  });
+})();
+
+// 모바일 메뉴 열고 닫기
+(function () {
+  var btn = document.getElementById('menuBtn'), menu = document.getElementById('mobileMenu');
+  if (!btn || !menu) return;
+  btn.addEventListener('click', function () {
+    var open = menu.classList.toggle('is-open');
+    btn.setAttribute('aria-expanded', open);
+    btn.textContent = open ? '✕' : '☰';
+  });
+})();
+
+// 첫 화면 슬라이드 (옆으로 밀리는 효과, 5초마다 자동, 화살표·점·손가락 밀기로 이동)
+(function () {
+  var box = document.getElementById('slider'), dotsBox = document.getElementById('dots');
+  if (!box) return;
+  var slides = [], i = 0, timer, started = false;
+  function go(n, dir) {
+    if (!slides.length) return;
+    n = (n + slides.length) % slides.length; dir = dir || 1;
+    var cur = slides[i], nxt = slides[n];
+    if (started && cur !== nxt) {
+      slides.forEach(function (s) { if (s !== cur && s !== nxt) s.classList.remove('is-active', 'is-out-left', 'is-out-right'); });
+      nxt.classList.add('no-anim', dir > 0 ? 'is-out-right' : 'is-out-left'); // 대기 위치(오른쪽 또는 왼쪽 밖)
+      void nxt.offsetWidth;
+      nxt.classList.remove('no-anim', 'is-out-right', 'is-out-left'); nxt.classList.add('is-active');
+      cur.classList.remove('is-active'); cur.classList.add(dir > 0 ? 'is-out-left' : 'is-out-right');
+      setTimeout(function () { cur.classList.remove('is-out-left', 'is-out-right'); }, 700);
+    } else { nxt.classList.add('is-active'); }
+    started = true; i = n;
+    dotsBox.querySelectorAll('button').forEach(function (d, k) { d.classList.toggle('is-active', k === i); });
+    clearInterval(timer); if (slides.length > 1) timer = setInterval(function () { go(i + 1, 1); }, 5000);
+  }
+  function init() { // 슬라이드 개수가 바뀔 때마다 다시 준비
+    slides = box.querySelectorAll('.slide'); dotsBox.textContent = ''; i = 0; started = false; clearInterval(timer);
+    slides.forEach(function (_, n) {
+      var d = document.createElement('button'); d.type = 'button'; d.setAttribute('aria-label', (n + 1) + '번 슬라이드');
+      d.addEventListener('click', function () { go(n, n > i ? 1 : -1); }); dotsBox.appendChild(d);
+    });
+    var many = slides.length > 1; // 사진이 1장이면 화살표·점 숨김
+    box.querySelectorAll('.arrow').forEach(function (a) { a.hidden = !many; }); dotsBox.hidden = !many;
+    go(0);
+  }
+  document.getElementById('prev').addEventListener('click', function () { go(i - 1, -1); });
+  document.getElementById('next').addEventListener('click', function () { go(i + 1, 1); });
+  var x0 = null;
+  box.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+  box.addEventListener('touchend', function (e) {
+    if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 40) go(i + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+  });
+  window.initSlider = init; init();
+})();
+
+// 관리자가 올린 슬라이드 사진이 있으면 기본 슬라이드 대신 보여주기
+(function () {
+  var box = document.getElementById('slider'); if (!box) return;
+  var API = (window.APP_CONFIG || {}).apiBase || '';
+  fetch(API + '/api/data?name=slides').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) {
+    var items = d.items || []; if (!items.length) return;
+    box.querySelectorAll('.slide').forEach(function (s) { s.remove(); });
+    var anchor = box.querySelector('.arrow--prev');
+    items.forEach(function (s) {
+      var el = document.createElement(s.link ? 'a' : 'div'); el.className = 'slide' + (s.title || s.sub ? '' : ' slide--plain');
+      if (s.link) { // 누르면 지정한 페이지로 이동
+        el.href = s.link; el.setAttribute('aria-label', s.title || '자세히 보기');
+        if (/^https:/.test(s.link)) { el.target = '_blank'; el.rel = 'noopener'; }
+      }
+      el.style.setProperty('--photo', 'url("' + API + '/api/img?k=' + encodeURIComponent(s.key) + '") center / cover no-repeat');
+      if (s.title) { var h = document.createElement('h2'); h.textContent = s.title; el.appendChild(h); }
+      if (s.sub) { var p = document.createElement('p'); p.textContent = s.sub; el.appendChild(p); }
+      if (s.link) { var go = document.createElement('span'); go.className = 'slide__go'; go.textContent = '자세히 보기 ›'; el.appendChild(go); }
+      box.insertBefore(el, anchor);
+    });
+    if (window.initSlider) window.initSlider();
+  }).catch(function () {});
+})();
+
+// 공지사항 탭 (전체 / 공지사항 / 가정통신문)
+document.querySelectorAll('.tabs').forEach(function (tabs) {
+  tabs.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    tabs.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+    document.querySelectorAll('[data-item-type]').forEach(function (r) {
+      r.hidden = b.dataset.type !== 'all' && r.dataset.itemType !== b.dataset.type;
+    });
+  });
+});
+
+// 상담 신청 폼 (서버 연결 전에는 접수되지 않으므로 솔직하게 안내)
+document.querySelectorAll('form[data-demo]').forEach(function (f) {
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    f.querySelector('.form-msg').innerHTML = '온라인 접수는 서버 연결 후 열립니다. 지금은 <a href="tel:1660-4382">1660-4382</a> 로 전화해 주세요.';
+  });
+});
+
+// 벧엘소개 안쪽 탭 (인사말 / 요양원소개 / 설립목적 / 조직도 / 찾아오는길)
+document.querySelectorAll('.subtabs').forEach(function (bar) {
+  bar.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var page = bar.closest('main') || document;
+    bar.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+    page.querySelectorAll('[data-panel]').forEach(function (p) { p.hidden = p.dataset.panel !== b.dataset.target; });
+  });
+});
+
+// 식단표·월간계획표: 관리자가 마지막으로 올린 PDF/사진을 보여줌 (없으면 기본 안내)
+document.querySelectorAll('[data-latest]').forEach(function (box) {
+  var view = box.querySelector('.latest__view'), fb = box.querySelector('.latest__fallback');
+  fetch(((window.APP_CONFIG || {}).apiBase || '') + '/api/uploads?type=' + encodeURIComponent(box.dataset.latest))
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      var it = d && d.item; if (!it || !it.url) return;
+      view.textContent = '';
+      var meta = document.createElement('p');
+      meta.className = 'note'; meta.style.margin = '0 0 .8rem';
+      meta.textContent = '마지막 등록일: ' + new Date(it.uploadedAt).toLocaleDateString('ko-KR');
+      if (box.dataset.latest !== 'admission') view.appendChild(meta);
+      if (it.contentType === 'application/pdf') {
+        var fr = document.createElement('iframe');
+        fr.src = it.url; fr.title = '등록된 PDF'; fr.className = 'latest__pdf';
+        var p = document.createElement('p'); p.style.marginTop = '1rem';
+        var a = document.createElement('a');
+        a.className = 'btn'; a.href = it.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'PDF 크게 보기';
+        p.appendChild(a); view.appendChild(fr); view.appendChild(p);
+      } else {
+        var link = document.createElement('a'); link.href = it.url; link.target = '_blank'; link.rel = 'noopener';
+        var im = document.createElement('img'); im.src = it.url; im.alt = '등록된 안내 이미지'; im.className = 'latest__img';
+        link.appendChild(im); view.appendChild(link);
+      }
+      view.hidden = false; if (fb) fb.hidden = true;
+    })
+    .catch(function () {});
+});
+
+// 지도 선택 (구글지도 / 카카오맵 / 네이버지도)
+document.querySelectorAll('.maptabs').forEach(function (bar) {
+  bar.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var box = bar.closest('.map-picker');
+    bar.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+    box.querySelectorAll('[data-map-panel]').forEach(function (p) { p.hidden = p.dataset.mapPanel !== b.dataset.map; });
+  });
+});
+
+// ===== 알림마당 글 / 갤러리 / 팝업 : 관리자가 올린 내용 보여주기 =====
+(function () {
+  var API = (window.APP_CONFIG || {}).apiBase || '';
+  var CAT = { notice: '공지', letter: '가정통신문', activity: '활동소식' };
+  var img = function (k) { return API + '/api/img?k=' + encodeURIComponent(k); };
+  var day = function (d) { return new Date(d).toLocaleDateString('ko-KR'); };
+  var get = function (n) { return fetch(API + '/api/data?name=' + n).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
+  function mk(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  function zoom(src) { // 사진 크게 보기
+    var o = mk('div', 'lightbox'), i = mk('img'); i.src = src; i.alt = ''; o.appendChild(i);
+    o.addEventListener('click', function () { o.remove(); }); document.body.appendChild(o);
+  }
+
+  document.querySelectorAll('[data-posts]').forEach(function (box) {
+    get('posts').then(function (d) {
+      var items = d.items || []; if (!items.length) return;
+      box.textContent = '';
+      items.forEach(function (p) {
+        var det = mk('details', 'post'), sum = mk('summary'); det.dataset.itemType = p.cat;
+        sum.append(mk('span', 'post__tag', CAT[p.cat] || ''), mk('span', 'post__title', p.title), mk('time', '', day(p.createdAt)));
+        det.append(sum, mk('div', 'post__body', p.body));
+        (p.images || []).forEach(function (k) { var im = mk('img', 'post__img'); im.src = img(k); im.alt = ''; im.loading = 'lazy'; im.onclick = function () { zoom(img(k)); }; det.appendChild(im); });
+        box.appendChild(det);
+      });
+    });
+  });
+  document.querySelectorAll('[data-posts-home]').forEach(function (ul) {
+    get('posts').then(function (d) {
+      var items = (d.items || []).slice(0, 3); if (!items.length) return;
+      ul.textContent = '';
+      items.forEach(function (p) { var li = mk('li'), a = mk('a', '', p.title); a.href = 'notice.html'; li.append(a, mk('time', '', day(p.createdAt))); ul.appendChild(li); });
+    });
+  });
+  document.querySelectorAll('[data-gallery]').forEach(function (box) {
+    var list = box.querySelector('.gallery__list'), fb = box.querySelector('.gallery__fallback');
+    get('gallery').then(function (d) {
+      var items = d.items || []; if (!items.length) return;
+      items.forEach(function (g) {
+        var f = mk('figure'), im = mk('img'); im.src = img(g.key); im.alt = g.caption || ''; im.loading = 'lazy'; im.onclick = function () { zoom(img(g.key)); };
+        f.appendChild(im); if (g.caption) f.appendChild(mk('figcaption', '', g.caption)); list.appendChild(f);
+      });
+      if (fb) fb.hidden = true;
+    });
+  });
+  document.querySelectorAll('[data-gallery-home]').forEach(function (box) {
+    get('gallery').then(function (d) {
+      var items = (d.items || []).slice(0, 4); if (!items.length) return;
+      box.textContent = '';
+      items.forEach(function (g) { var t = mk('a', 'tile tile--photo'); t.href = 'gallery.html'; t.style.backgroundImage = 'url("' + img(g.key) + '")'; t.setAttribute('aria-label', g.caption || '갤러리 사진'); box.appendChild(t); });
+    });
+  });
+
+  // 첫 화면 팝업 (오늘 하루 보지 않기)
+  if (document.body.dataset.page === 'index') get('popup').then(function (d) {
+    var p = d.item; if (!p || !p.enabled || (!p.title && !p.body && !p.image)) return;
+    if (p.until && new Date(p.until + 'T23:59:59') < new Date()) return;
+    var today = new Date().toLocaleDateString('sv'), key = 'popupHide:' + (p.updatedAt || '');
+    try { if (localStorage.getItem(key) === today) return; } catch (e) {}
+    var ov = mk('div', 'popup'), box = mk('div', 'popup__box'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', p.title || '안내');
+    if (p.image) { var im = mk('img', 'popup__img'); im.src = img(p.image); im.alt = ''; box.appendChild(im); }
+    if (p.title) box.appendChild(mk('h2', 'popup__title', p.title));
+    if (p.body) box.appendChild(mk('p', 'popup__text', p.body));
+    var bar = mk('div', 'popup__bar'), hide = mk('button', '', '오늘 하루 보지 않기'), close = mk('button', 'popup__close', '닫기');
+    hide.type = close.type = 'button';
+    hide.onclick = function () { try { localStorage.setItem(key, today); } catch (e) {} ov.remove(); };
+    close.onclick = function () { ov.remove(); };
+    bar.append(hide, close); box.appendChild(bar); ov.appendChild(box); document.body.appendChild(ov); close.focus();
+  });
+})();
+
+// ===== 벧엘소개: 관리자가 고친 인사말·요양원소개 보여주기 (비어 있으면 처음 내용 그대로) =====
+(function () {
+  if (!document.querySelector('[data-about]')) return;
+  var API = (window.APP_CONFIG || {}).apiBase || '';
+  var one = function (k) { return document.querySelector('[data-about="' + k + '"]'); };
+  function cell(td, label, text) { // 전화·메일·주소는 자동으로 눌러지게
+    var a = null;
+    if (label === '주소') { a = document.createElement('a'); a.className = 'addr'; a.href = 'https://map.kakao.com/link/search/' + encodeURIComponent(text); a.target = '_blank'; a.rel = 'noopener'; }
+    else if (/^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(text)) { a = document.createElement('a'); a.href = 'mailto:' + text; }
+    else if (label !== '팩스' && /^(\d{2,4}-\d{3,4}-\d{4}|\d{4}-\d{4})$/.test(text)) { a = document.createElement('a'); a.href = 'tel:' + text; }
+    if (a) { a.textContent = text; td.appendChild(a); } else td.textContent = text;
+  }
+  function table(box, text, stack) { // "항목 | 내용" 줄들을 표로
+    var rows = text.split('\n').map(function (l) { var i = l.indexOf('|'); return i < 0 ? null : [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }).filter(function (r) { return r && r[0] && r[1]; });
+    if (!rows.length || !box) return;
+    var wrap = document.createElement('div'), t = document.createElement('table'); wrap.className = 'table-wrap'; t.className = 'table' + (stack ? ' table--stack' : '');
+    rows.forEach(function (r) { var tr = t.insertRow(), th = document.createElement('th'), td = tr.insertCell(); th.textContent = r[0]; tr.insertBefore(th, td); cell(td, r[0], r[1]); });
+    wrap.appendChild(t); box.textContent = ''; box.appendChild(wrap);
+  }
+  fetch(API + '/api/data?name=about').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) {
+    var a = d.item || {};
+    if (a.gquote && one('quote')) one('quote').textContent = '\u201c' + a.gquote + '\u201d';
+    if (a.gbody && one('gbody')) one('gbody').textContent = a.gbody;
+    if (a.gsign && one('sign')) one('sign').textContent = a.gsign;
+    if (a.intro && one('introtext')) { one('introtext').textContent = a.intro; one('introtext').hidden = false; }
+    if (a.overview) table(one('overview'), a.overview, true);
+    if (a.floors) table(one('floors'), a.floors, false);
+  }).catch(function () {});
+})();
