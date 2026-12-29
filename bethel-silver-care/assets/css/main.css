@@ -448,3 +448,23 @@ mark { background: #FFE9A8; color: inherit; border-radius: 3px; padding: 0 .1em;
 .page-head .eyebrow { font-size: .68rem; line-height: 1.2; }
 .page-head p { margin-top: .1rem; font-size: .85rem; }
 .section { padding-top: 1.3rem; }
+
+/* ===== 글과 사진이 함께 나오는 글 (가운데 정렬) ===== */
+.post__blocks { padding: 0 1rem 1rem; }
+.post__p { margin: 0 0 .9rem; white-space: pre-wrap; font-size: .95rem; }
+.post__fig { margin: .3rem 0 1rem; text-align: center; }
+.post__fig .post__img { display: block; max-width: 100%; margin: 0 auto; border-radius: 12px; cursor: zoom-in; }
+.post__fig figcaption { margin-top: .4rem; font-size: .88rem; color: var(--muted); }
+.post > .post__img { max-width: calc(100% - 2rem); margin: 0 auto 1rem; }
+/* 관리자 글쓰기 칸 */
+.editor { min-height: 260px; max-height: 70vh; overflow: auto; padding: .8rem; background: #fff; border: 1px solid #c8d6d0; border-radius: 12px; font-weight: 400; line-height: 1.7; outline: none; }
+.editor:focus { border-color: var(--deep); box-shadow: 0 0 0 2px rgba(63,127,120,.2); }
+.editor:empty::before { content: attr(data-placeholder); color: #9aa7a3; }
+.editor p { margin: 0 0 .7rem; white-space: pre-wrap; }
+.editor figure { margin: .6rem 0; text-align: center; }
+.editor figure img { display: block; max-width: 100%; max-height: 320px; margin: 0 auto; border-radius: 10px; }
+.editor figure[data-state="uploading"] { opacity: .55; }
+.editor figcaption { margin-top: .3rem; font-size: .85rem; color: var(--muted); border-bottom: 1px dashed #cfdcd6; min-height: 1.4em; }
+.editor figcaption:empty::before { content: "사진 설명 (선택)"; color: #aab5b1; }
+/* 푸터 가운데 정렬 */
+.footer-row { flex-direction: column; justify-content: center; text-align: center; gap: .6rem; }

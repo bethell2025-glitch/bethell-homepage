@@ -189,8 +189,19 @@ document.querySelectorAll('.maptabs').forEach(function (bar) {
       items.forEach(function (p) {
         var det = mk('details', 'post'), sum = mk('summary'); det.dataset.itemType = p.cat;
         sum.append(mk('span', 'post__tag', CAT[p.cat] || ''), mk('span', 'post__title', p.title), mk('time', '', day(p.createdAt)));
-        det.append(sum, mk('div', 'post__body', p.body));
-        (p.images || []).forEach(function (k) { var im = mk('img', 'post__img'); im.src = img(k); im.alt = ''; im.loading = 'lazy'; im.onclick = function () { zoom(img(k)); }; det.appendChild(im); });
+        if (p.blocks && p.blocks.length) { // 글과 사진이 올린 순서 그대로
+          var bd = mk('div', 'post__blocks');
+          p.blocks.forEach(function (b) {
+            if (b.t === 'img') {
+              var f = mk('figure', 'post__fig'), im = mk('img', 'post__img'); im.src = img(b.key); im.alt = b.cap || ''; im.loading = 'lazy'; im.onclick = function () { zoom(img(b.key)); };
+              f.appendChild(im); if (b.cap) f.appendChild(mk('figcaption', '', b.cap)); bd.appendChild(f);
+            } else bd.appendChild(mk('p', 'post__p', b.text));
+          });
+          det.append(sum, bd);
+        } else { // 예전 방식으로 올린 글
+          det.append(sum, mk('div', 'post__body', p.body));
+          (p.images || []).forEach(function (k) { var im = mk('img', 'post__img'); im.src = img(k); im.alt = ''; im.loading = 'lazy'; im.onclick = function () { zoom(img(k)); }; det.appendChild(im); });
+        }
         box.appendChild(det);
       });
       if (window.applyNoticeFilter) window.applyNoticeFilter();

@@ -75,15 +75,104 @@
     });
   });
 
-  // 공지·가정통신문·활동소식 올리기
-  var pf = $('#postForm');
-  if (pf) pf.addEventListener('submit', function (e) {
-    e.preventDefault(); var msg = $('.form-msg', pf); if (!ready(msg)) return;
-    var el = pf.elements; if (!el.title.value.trim()) { msg.textContent = '제목을 입력해 주세요.'; return; }
-    msg.textContent = '올리는 중입니다…';
-    upAll(el.images.files).then(function (keys) { return call('/api/data?name=posts', json({ cat: el.cat.value, title: el.title.value, body: el.body.value, images: keys })); })
-      .then(function () { msg.textContent = '올렸어요! 알림마당에서 확인해 보세요.'; pf.reset(); showPosts(); }).catch(bad(msg));
-  });
+  // 글 올리기: 글과 사진을 한 칸에서 (붙여넣기 · 사진 넣기 · 끌어놓기)
+  var pf = $('#postForm'), ed = $('#postEditor');
+  if (pf && ed) {
+    var warn = function (t) { $('.form-msg', pf).textContent = t; };
+    var topBlock = function () { // 지금 커서가 있는 줄(맨 바깥 상자)
+      var s = window.getSelection(), n = s && s.rangeCount ? s.anchorNode : null;
+      if (!n || n === ed || !ed.contains(n)) return null;
+      while (n.parentNode !== ed) n = n.parentNode;
+      return n;
+    };
+    var makeFig = function (src, cap) {
+      var f = document.createElement('figure'), im = document.createElement('img'), c = document.createElement('figcaption');
+      f.contentEditable = 'false'; im.alt = ''; im.src = src || ''; c.contentEditable = 'true'; c.textContent = cap || '';
+      f.append(im, c); return f;
+    };
+    var upload = function (f, blob) {
+      f.dataset.state = 'uploading';
+      return upImg(blob).then(function (k) { f.dataset.key = k; f.dataset.state = 'done'; })
+        .catch(function (e) { f.remove(); warn(e instanceof TypeError ? '서버에 연결할 수 없어요.' : e.message); });
+    };
+    var toBlob = function (src) { // 붙여넣은 사진 주소에서 사진 파일 얻기 (다른 사이트 사진은 막혀 있을 수 있어요)
+      if (!/^(data:|https?:)/.test(src)) return Promise.reject(new Error('x'));
+      return fetch(src).then(function (r) { if (!r.ok) throw new Error('x'); return r.blob(); });
+    };
+    var add = function (nodes) {
+      var ref = topBlock();
+      nodes.forEach(function (n) {
+        var el;
+        if (n.text !== undefined) { el = document.createElement('p'); el.textContent = n.text; }
+        else {
+          el = makeFig(n.file ? URL.createObjectURL(n.file) : n.src, n.cap);
+          (n.file ? Promise.resolve(n.file) : toBlob(n.src)).then(function (blob) { return upload(el, blob); })
+            .catch(function () { el.remove(); warn('일부 사진은 가져오지 못했어요. 📷 사진 넣기 버튼으로 직접 넣어 주세요.'); });
+        }
+        ed.insertBefore(el, ref ? ref.nextSibling : null); ref = el;
+      });
+    };
+    var fromHtml = function (html) { // 복사해 온 글을 "글 / 사진" 순서의 목록으로
+      var doc = new DOMParser().parseFromString(html, 'text/html'), out = [], buf = '';
+      var take = function () { var t = buf.split('\n').map(function (x) { return x.replace(/[\s\u00a0]+/g, ' ').trim(); }).filter(Boolean).join('\n'); buf = ''; return t; };
+      var flush = function () {
+        var t = take(); if (!t) return;
+        var last = out[out.length - 1]; // 사진 바로 아래 짧은 한 줄은 사진 설명으로
+        if (last && last.src !== undefined && !last.cap && t.indexOf('\n') < 0 && t.length <= 50) last.cap = t; else out.push({ text: t });
+      };
+      var BLOCK = /^(P|DIV|LI|UL|OL|H[1-6]|TR|TABLE|BLOCKQUOTE|FIGURE|SECTION|ARTICLE|HEADER|FOOTER)$/;
+      (function walk(node) {
+        node.childNodes.forEach(function (c) {
+          if (c.nodeType === 3) { buf += c.nodeValue.replace(/\s+/g, ' '); return; }
+          if (c.nodeType !== 1) return;
+          var tag = c.tagName;
+          if (/^(SCRIPT|STYLE|HEAD|TITLE|META)$/.test(tag)) return;
+          if (tag === 'IMG') { flush(); out.push({ src: c.getAttribute('src') || '' }); }
+          else if (tag === 'BR') buf += '\n';
+          else if (tag === 'FIGCAPTION') { flush(); walk(c); var t = take(), last = out[out.length - 1]; if (t && last && last.src !== undefined && !last.cap) last.cap = t; else if (t) out.push({ text: t }); }
+          else { var blk = BLOCK.test(tag); if (blk) flush(); walk(c); if (blk) flush(); }
+        });
+      })(doc.body);
+      flush(); return out;
+    };
+    var imgFiles = function (list) { return Array.from(list || []).filter(function (f) { return /^image\//.test(f.type); }); };
+    ed.addEventListener('paste', function (e) {
+      var cd = e.clipboardData; if (!cd) return; e.preventDefault();
+      var files = imgFiles(cd.files), html = cd.getData('text/html'), nodes = html ? fromHtml(html) : [];
+      var pics = nodes.filter(function (n) { return n.src !== undefined; });
+      if (pics.length && files.length === pics.length) pics.forEach(function (n, i) { n.file = files[i]; }); // 사진 파일이 같이 오면 그걸 사용
+      if (!nodes.length) {
+        var t = cd.getData('text/plain').replace(/\r/g, '');
+        nodes = t.split(/\n\s*\n/).map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) { return { text: x }; });
+      }
+      if (!nodes.length) nodes = files.map(function (f) { return { file: f }; });
+      add(nodes);
+    });
+    $('#postPhotoBtn').addEventListener('mousedown', function (e) { e.preventDefault(); }); // 커서 위치 유지
+    $('#postPhotoBtn').addEventListener('click', function () { $('#postPhotoInput').click(); });
+    $('#postPhotoInput').addEventListener('change', function (e) { add(imgFiles(e.target.files).map(function (f) { return { file: f }; })); e.target.value = ''; });
+    ed.addEventListener('dragover', function (e) { e.preventDefault(); });
+    ed.addEventListener('drop', function (e) { var fs = imgFiles(e.dataTransfer && e.dataTransfer.files); if (!fs.length) return; e.preventDefault(); add(fs.map(function (f) { return { file: f }; })); });
+    ed.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.closest && e.target.closest('figcaption')) e.preventDefault(); });
+    var collect = function () { // 편집 칸 → [글, 사진, 글 ...]
+      var out = [];
+      ed.childNodes.forEach(function (n) {
+        if (n.nodeType === 3) { var t = n.nodeValue.trim(); if (t) out.push({ t: 'p', text: t }); return; }
+        if (n.tagName === 'FIGURE') { if (n.dataset.key) out.push({ t: 'img', key: n.dataset.key, cap: (n.querySelector('figcaption') || {}).textContent.trim() }); return; }
+        var x = (n.innerText || n.textContent || '').trim(); if (x) out.push({ t: 'p', text: x });
+      });
+      return out;
+    };
+    pf.addEventListener('submit', function (e) {
+      e.preventDefault(); var msg = $('.form-msg', pf); if (!ready(msg)) return;
+      var el = pf.elements; if (!el.title.value.trim()) { msg.textContent = '제목을 입력해 주세요.'; return; }
+      if (ed.querySelector('figure[data-state="uploading"]')) { msg.textContent = '사진을 올리는 중이에요. 잠시 뒤 다시 눌러 주세요.'; return; }
+      var list = collect(); if (!list.length) { msg.textContent = '내용을 쓰거나 사진을 넣어 주세요.'; return; }
+      msg.textContent = '올리는 중입니다…';
+      call('/api/data?name=posts', json({ cat: el.cat.value, title: el.title.value, blocks: list }))
+        .then(function () { msg.textContent = '올렸어요! 알림마당에서 확인해 보세요.'; pf.reset(); ed.textContent = ''; showPosts(); }).catch(bad(msg));
+    });
+  }
 
   // 갤러리 사진 올리기
   var gf = $('#galleryForm');
