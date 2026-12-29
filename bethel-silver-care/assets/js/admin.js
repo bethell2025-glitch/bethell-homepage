@@ -3,16 +3,18 @@
   var API = (window.APP_CONFIG || {}).apiBase || '';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var CAT = { notice: '공지사항', letter: '가정통신문', activity: '활동소식' };
-  var ERR = { 401: '비밀번호가 맞지 않아요.', 413: '파일이 너무 커요.', 415: 'PDF 또는 JPG·PNG·WEBP 사진만 올릴 수 있어요.', 500: '서버 설정이 아직 끝나지 않았어요.' };
-  var pw = function () { return $('#adminPw').value; };
+  var ERR = { 401: '로그인이 만료됐어요. 다시 로그인해 주세요.', 413: '파일이 너무 커요.', 415: 'PDF 또는 JPG·PNG·WEBP 사진만 올릴 수 있어요.', 500: '서버 설정이 아직 끝나지 않았어요.' };
+  var token = function () { try { return sessionStorage.getItem('adminToken') || ''; } catch (e) { return ''; } };
+  var setToken = function (t) { try { if (t) sessionStorage.setItem('adminToken', t); else sessionStorage.removeItem('adminToken'); } catch (e) {} };
   function call(path, opt) {
-    opt = opt || {}; opt.headers = Object.assign({ Authorization: 'Bearer ' + pw() }, opt.headers || {});
+    opt = opt || {}; opt.headers = Object.assign({ Authorization: 'Bearer ' + token() }, opt.headers || {});
     return fetch(API + path, opt).then(function (r) {
+      if (r.status === 401) { setToken(''); showApp(false); }
       if (!r.ok) throw new Error(ERR[r.status] || '실패했어요. 잠시 뒤 다시 시도해 주세요.');
       return r.json().catch(function () { return {}; });
     });
   }
-  function ready(msg) { if (pw()) return true; msg.textContent = '관리자 비밀번호를 먼저 입력해 주세요.'; return false; }
+  function ready(msg) { if (token()) return true; msg.textContent = '먼저 로그인해 주세요.'; return false; }
   function bad(msg) { return function (e) { msg.textContent = e instanceof TypeError ? '서버에 연결할 수 없어요. (미리보기 화면에서는 동작하지 않아요)' : e.message; }; }
   function json(body) { return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }; }
   function upImg(file) {
@@ -188,22 +190,53 @@
     });
   }
 
-  // 팝업 저장
-  var uf = $('#popupForm'), curImage = '';
-  if (uf) {
-    load('popup').then(function (d) {
-      var p = d.item || {}, el = uf.elements; curImage = p.image || '';
-      el.enabled.checked = !!p.enabled; el.title.value = p.title || ''; el.body.value = p.body || ''; el.until.value = p.until || '';
-      $('#popupImgNote').textContent = curImage ? '현재 사진이 등록되어 있어요. 새 사진을 고르면 바뀌어요.' : '';
-    });
-    uf.addEventListener('submit', function (e) {
-      e.preventDefault(); var msg = $('.form-msg', uf); if (!ready(msg)) return;
-      var el = uf.elements, file = el.image.files[0]; msg.textContent = '저장 중입니다…';
-      (file ? upImg(file) : Promise.resolve(el.clearimg.checked ? '' : curImage)).then(function (key) {
-        curImage = key || '';
-        return call('/api/data?name=popup', json({ enabled: el.enabled.checked, title: el.title.value, body: el.body.value, image: curImage, until: el.until.value }));
-      }).then(function () { msg.textContent = el.enabled.checked ? '저장했어요! 홈페이지 첫 화면에 팝업이 떠요.' : '저장했어요. 팝업은 꺼진 상태예요.'; el.image.value = ''; el.clearimg.checked = false; }).catch(bad(msg));
+  // 팝업 관리 (여러 개 · 켜기/끄기 · 한 번에 보여줄 개수)
+  function showPopups() {
+    var ul = $('#popupList'); if (!ul) return;
+    load('popups').then(function (d) {
+      var c = d.item || { max: 3, items: [] }; $('#popupMax').value = String(c.max || 3); ul.textContent = '';
+      (c.items || []).slice().sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; }).forEach(function (p) {
+        var l = document.createElement('li');
+        if (p.image) { var im = document.createElement('img'); im.src = API + '/api/img?k=' + encodeURIComponent(p.image); im.alt = ''; l.appendChild(im); }
+        var s = document.createElement('span'); s.textContent = (p.enabled ? '🟢 켜짐' : '⚪ 꺼짐') + ' · ' + (p.title || '(제목 없음)') + (p.until ? ' · ' + p.until + '까지' : ''); l.appendChild(s);
+        var t = document.createElement('button'); t.type = 'button'; t.className = 'btn btn--sm'; t.textContent = p.enabled ? '끄기' : '켜기';
+        t.onclick = function () { var m = $('#adminMsg'); if (!ready(m)) return; call('/api/data?name=popups', json({ op: 'toggle', id: p.id, enabled: !p.enabled })).then(function () { m.textContent = '바꿨어요.'; showPopups(); }).catch(bad(m)); };
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn--danger btn--sm'; b.textContent = '삭제';
+        b.onclick = function () { if (confirm('이 팝업을 삭제할까요?')) del('popups', p.id, showPopups); };
+        l.append(t, b); ul.appendChild(l);
+      });
+      if (!ul.children.length) ul.innerHTML = '<li><span>등록된 팝업이 없어요.</span></li>';
     });
   }
-  showPosts(); showGallery(); showSlides();
+  var mf = $('#popupMaxForm');
+  if (mf) mf.addEventListener('submit', function (e) {
+    e.preventDefault(); var msg = $('.form-msg', mf); if (!ready(msg)) return; msg.textContent = '저장 중입니다…';
+    call('/api/data?name=popups', json({ op: 'max', max: Number($('#popupMax').value) })).then(function () { msg.textContent = '저장했어요! 켜진 팝업 중 최신 ' + $('#popupMax').value + '개까지 보여요.'; }).catch(bad(msg));
+  });
+  var uf = $('#popupForm');
+  if (uf) uf.addEventListener('submit', function (e) {
+    e.preventDefault(); var msg = $('.form-msg', uf); if (!ready(msg)) return;
+    var el = uf.elements, file = el.image.files[0];
+    if (!el.title.value.trim() && !el.body.value.trim() && !file) { msg.textContent = '제목, 내용, 사진 중 하나는 넣어 주세요.'; return; }
+    msg.textContent = '추가 중입니다…';
+    (file ? upImg(file) : Promise.resolve('')).then(function (key) { return call('/api/data?name=popups', json({ op: 'add', title: el.title.value, body: el.body.value, image: key, until: el.until.value })); })
+      .then(function () { msg.textContent = '추가했어요! 켜진 상태로 첫 화면에 나와요.'; uf.reset(); showPopups(); }).catch(bad(msg));
+  });
+
+  // 관리자 로그인 / 로그아웃
+  function showApp(on) { $('#adminApp').hidden = !on; $('#loginBox').hidden = on; }
+  var lf = $('#loginForm');
+  if (lf) {
+    lf.addEventListener('submit', function (e) {
+      e.preventDefault(); var m = $('#loginMsg'); m.textContent = '확인 중입니다…';
+      fetch(API + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#adminPw').value }) })
+        .then(function (r) { if (!r.ok) throw new Error(r.status === 401 ? '비밀번호가 맞지 않아요.' : r.status === 500 ? '서버 설정이 아직 끝나지 않았어요.' : '로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return r.json(); })
+        .then(function (d) { setToken(d.token); $('#adminPw').value = ''; m.textContent = ''; showApp(true); })
+        .catch(bad(m));
+    });
+    $('#logoutBtn').addEventListener('click', function () { setToken(''); showApp(false); });
+    if (token()) fetch(API + '/api/login', { headers: { Authorization: 'Bearer ' + token() } }).then(function (r) { if (r.ok) showApp(true); else setToken(''); }).catch(function () {});
+  }
+
+  showPosts(); showGallery(); showSlides(); showPopups();
 })();

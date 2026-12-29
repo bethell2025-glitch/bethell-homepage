@@ -217,21 +217,24 @@ document.querySelectorAll('.maptabs').forEach(function (bar) {
     });
   });
 
-  // 첫 화면 팝업 (오늘 하루 보지 않기)
-  if (document.body.dataset.page === 'index') get('popup').then(function (d) {
-    var p = d.item; if (!p || !p.enabled || (!p.title && !p.body && !p.image)) return;
-    if (p.until && new Date(p.until + 'T23:59:59') < new Date()) return;
-    var today = new Date().toLocaleDateString('sv'), key = 'popupHide:' + (p.updatedAt || '');
-    try { if (localStorage.getItem(key) === today) return; } catch (e) {}
-    var ov = mk('div', 'popup'), box = mk('div', 'popup__box'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', p.title || '안내');
-    if (p.image) { var im = mk('img', 'popup__img'); im.src = img(p.image); im.alt = ''; box.appendChild(im); }
-    if (p.title) box.appendChild(mk('h2', 'popup__title', p.title));
-    if (p.body) box.appendChild(mk('p', 'popup__text', p.body));
-    var bar = mk('div', 'popup__bar'), hide = mk('button', '', '오늘 하루 보지 않기'), close = mk('button', 'popup__close', '닫기');
-    hide.type = close.type = 'button';
-    hide.onclick = function () { try { localStorage.setItem(key, today); } catch (e) {} ov.remove(); };
-    close.onclick = function () { ov.remove(); };
-    bar.append(hide, close); box.appendChild(bar); ov.appendChild(box); document.body.appendChild(ov); close.focus();
+  // 첫 화면 팝업 (여러 개를 차례로, 팝업마다 오늘 하루 보지 않기)
+  if (document.body.dataset.page === 'index') get('popups').then(function (d) {
+    var cfg = d.item || {}, today = new Date().toLocaleDateString('sv'), now = new Date();
+    var queue = (cfg.items || []).filter(function (p) { return p.enabled && (p.title || p.body || p.image) && !(p.until && new Date(p.until + 'T23:59:59') < now); })
+      .sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; }).slice(0, cfg.max || 1)
+      .filter(function (p) { try { return localStorage.getItem('popupHide:' + p.id + p.createdAt) !== today; } catch (e) { return true; } });
+    (function next() {
+      var p = queue.shift(); if (!p) return;
+      var ov = mk('div', 'popup'), box = mk('div', 'popup__box'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', p.title || '안내');
+      if (p.image) { var im = mk('img', 'popup__img'); im.src = img(p.image); im.alt = ''; box.appendChild(im); }
+      if (p.title) box.appendChild(mk('h2', 'popup__title', p.title));
+      if (p.body) box.appendChild(mk('p', 'popup__text', p.body));
+      var bar = mk('div', 'popup__bar'), hide = mk('button', '', '오늘 하루 보지 않기'), close = mk('button', 'popup__close', queue.length ? '다음' : '닫기');
+      hide.type = close.type = 'button';
+      hide.onclick = function () { try { localStorage.setItem('popupHide:' + p.id + p.createdAt, today); } catch (e) {} ov.remove(); next(); };
+      close.onclick = function () { ov.remove(); next(); };
+      bar.append(hide, close); box.appendChild(bar); ov.appendChild(box); document.body.appendChild(ov); close.focus();
+    })();
   });
 })();
 
