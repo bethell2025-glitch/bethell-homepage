@@ -2,12 +2,22 @@
 // 메뉴를 고치고 싶으면 아래 MENU 만 수정하면 모든 페이지에 한 번에 적용돼요.
 (function () {
   var body = document.body, root = body.dataset.root || '';
-  var MENU = [
-    ['about.html', '벧엘소개'], ['service.html', '서비스안내'], ['volunteer.html', '봉사·후원안내'],
-    ['notice.html', '알림마당'], ['family/index.html', '보호자열람게시판']
+  var MENU = [ // t=이름, h=누르면 가는 곳, k=이 메뉴로 표시할 페이지들, sub=마우스를 올리면 나오는 메뉴
+    { t: '벧엘소개', h: 'about.html?tab=greeting', k: 'about', sub: [['인사말', 'about.html?tab=greeting'], ['요양원소개', 'about.html?tab=intro'], ['조직도', 'about.html?tab=org'], ['찾아오는길', 'about.html?tab=way']] },
+    { t: '서비스안내', h: 'service.html', k: 'service,admission,program,meal', sub: [['입소안내', 'admission.html'], ['주요사업', 'service.html'], ['월간계획', 'program.html'], ['월간식단안내', 'meal.html']] },
+    { t: '봉사·후원안내', h: 'volunteer.html?tab=volunteer', k: 'volunteer', sub: [['자원봉사안내', 'volunteer.html?tab=volunteer'], ['후원안내', 'volunteer.html?tab=donate']] },
+    { t: '알림마당', h: 'notice.html?tab=activity', k: 'notice,gallery', sub: [['공지사항', 'notice.html?tab=notice'], ['가정통신문', 'notice.html?tab=letter'], ['활동소식', 'notice.html?tab=activity']] },
+    { t: '보호자열람게시판', h: 'family/index.html', k: 'family', sub: [] }
   ];
-  var key = function (h) { return h.replace('/index.html', '').replace('.html', ''); };
-  var links = MENU.map(function (m) { return '<a href="' + root + m[0] + '" data-key="' + key(m[0]) + '">' + m[1] + '</a>'; }).join('');
+  var lnk = function (h, t, extra) { return '<a href="' + root + h + '"' + (extra || '') + '>' + t + '</a>'; };
+  var gnbHtml = MENU.map(function (m) {
+    return '<div class="gnb__item">' + lnk(m.h, m.t, ' data-keys="' + m.k + '"' + (m.sub.length ? ' aria-haspopup="true"' : '')) +
+      (m.sub.length ? '<ul class="gnb__sub">' + m.sub.map(function (x) { return '<li>' + lnk(x[1], x[0]) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+  }).join('');
+  var mmHtml = MENU.map(function (m) {
+    return '<div class="mm-group">' + lnk(m.h, m.t, ' class="mm-top" data-keys="' + m.k + '"') +
+      (m.sub.length ? '<div class="mm-sub">' + m.sub.map(function (x) { return lnk(x[1], x[0]); }).join('') + '</div>' : '') + '</div>';
+  }).join('');
 
   var banner = `
   <header class="banner">
@@ -44,10 +54,10 @@
         <img src="${root}assets/images/logo-mark.png" alt="벧엘실버요양원 로고">
         <span><small>포천시 내촌면 노인요양시설</small><strong>벧엘실버요양원</strong></span>
       </a>
-      <nav class="gnb" aria-label="주 메뉴">${links}</nav>
-      <button class="menu-btn" id="menuBtn" type="button" aria-label="메뉴 열기" aria-expanded="false">☰</button>
+      <nav class="gnb" aria-label="주 메뉴">${gnbHtml}</nav>
+      <div class="hdr-actions"><button class="search-btn" id="searchBtn" type="button" aria-label="검색">🔍<span class="search-btn__t">검색</span></button><button class="menu-btn" id="menuBtn" type="button" aria-label="메뉴 열기" aria-expanded="false">☰</button></div>
     </div></div>
-    <nav class="mobile-menu" id="mobileMenu" aria-label="모바일 메뉴"><a href="${root}index.html" data-key="index">홈</a>${links}
+    <nav class="mobile-menu" id="mobileMenu" aria-label="모바일 메뉴"><a href="${root}index.html" data-keys="index">홈</a>${mmHtml}
       <div class="mobile-size"><span>글자 크기</span><div class="size-btns" role="group" aria-label="글자 크기"><button type="button" data-size="small" aria-pressed="false">작게</button><button type="button" data-size="normal" aria-pressed="true">보통</button><button type="button" data-size="large" aria-pressed="false">크게</button></div></div></nav>
   </header>`;
 
@@ -59,12 +69,20 @@
   </div></footer>`;
 
   body.insertAdjacentHTML('afterbegin', banner);
-  body.insertAdjacentHTML('beforeend', footer);
+  var searchBox = `
+  <div class="search" id="searchBox" hidden role="dialog" aria-label="홈페이지 검색">
+    <div class="search__panel">
+      <form id="searchForm" role="search"><input id="searchInput" type="search" placeholder="검색어 입력 (예: 입소, 식단, 전화)" autocomplete="off" aria-label="검색어"><button class="btn" type="submit">검색</button><button class="search__x" id="searchClose" type="button" aria-label="닫기">✕</button></form>
+      <p class="note" id="searchNote">찾고 싶은 말을 입력해 보세요.</p>
+      <ul class="search__list" id="searchList"></ul>
+    </div>
+  </div>`;
+  body.insertAdjacentHTML('beforeend', footer + searchBox);
 
   // 지금 보고 있는 페이지 메뉴 표시
   window.markNav = function () {
-    document.querySelectorAll('.gnb a, .mobile-menu a').forEach(function (a) {
-      if (a.dataset.key === body.dataset.page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    document.querySelectorAll('[data-keys]').forEach(function (a) {
+      if (a.dataset.keys.split(',').indexOf(body.dataset.page) > -1) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
   };
   window.markNav();

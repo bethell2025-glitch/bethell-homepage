@@ -12,12 +12,13 @@
   <div class="page-head"><div class="container"><span class="eyebrow">NOTICE</span><h1>알림마당</h1><p>공지사항 · 가정통신문 · 활동소식</p></div></div>
   <div class="container section">
     <div class="tabs" role="group" aria-label="분류">
-      <button type="button" data-type="all" aria-pressed="true">전체</button>
+      <button type="button" data-type="all" aria-pressed="false">전체</button>
       <button type="button" data-type="notice" aria-pressed="false">공지사항</button>
       <button type="button" data-type="letter" aria-pressed="false">가정통신문</button>
-      <button type="button" data-type="activity" aria-pressed="false">활동소식</button>
+      <button type="button" data-type="activity" aria-pressed="true">활동소식</button>
     </div>
     <div data-posts><p class="note" style="margin-top:0">아직 등록된 글이 없어요.</p></div>
+    <p class="note" id="postEmpty" hidden>이 분류에는 아직 등록된 글이 없어요.</p>
   </div>
 </main>
   <script src="config/app-config.js"></script>

@@ -102,11 +102,15 @@ document.querySelectorAll('.tabs').forEach(function (tabs) {
   tabs.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     tabs.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
-    document.querySelectorAll('[data-item-type]').forEach(function (r) {
-      r.hidden = b.dataset.type !== 'all' && r.dataset.itemType !== b.dataset.type;
-    });
+    window.applyNoticeFilter();
   });
 });
+window.applyNoticeFilter = function () { // 눌린 분류에 맞는 글만 보이게 (글이 늦게 도착해도 다시 적용)
+  var b = document.querySelector('.tabs button[aria-pressed="true"]'); if (!b) return;
+  var posts = document.querySelectorAll('details.post'), any = false;
+  posts.forEach(function (r) { r.hidden = b.dataset.type !== 'all' && r.dataset.itemType !== b.dataset.type; if (!r.hidden) any = true; });
+  var e = document.getElementById('postEmpty'); if (e) e.hidden = !posts.length || any;
+};
 
 // 상담 신청 폼 (서버 연결 전에는 접수되지 않으므로 솔직하게 안내)
 document.querySelectorAll('form[data-demo]').forEach(function (f) {
@@ -189,6 +193,7 @@ document.querySelectorAll('.maptabs').forEach(function (bar) {
         (p.images || []).forEach(function (k) { var im = mk('img', 'post__img'); im.src = img(k); im.alt = ''; im.loading = 'lazy'; im.onclick = function () { zoom(img(k)); }; det.appendChild(im); });
         box.appendChild(det);
       });
+      if (window.applyNoticeFilter) window.applyNoticeFilter();
     });
   });
   document.querySelectorAll('[data-posts-home]').forEach(function (ul) {
@@ -303,4 +308,80 @@ document.querySelectorAll('.maptabs').forEach(function (bar) {
       li.append(num, ico, st, sp); ol.appendChild(li);
     });
   }).catch(function () {});
+})();
+
+// ===== 주소의 ?tab=○○ 로 해당 탭을 바로 열기 (예: about.html?tab=org) =====
+window.selectTab = function () {
+  var t = window.__tab; window.__tab = '';
+  if (t === undefined) { try { t = new URLSearchParams(location.search).get('tab') || ''; } catch (e) { t = ''; } }
+  if (!t) return;
+  var b = document.querySelector('.subtabs button[data-target="' + t + '"]') || document.querySelector('.tabs button[data-type="' + t + '"]');
+  if (b) b.click();
+};
+window.selectTab();
+
+// ===== 홈페이지 검색 (페이지 글 + 관리자가 올린 공지·소식·소개글) =====
+(function () {
+  var box = document.getElementById('searchBox'); if (!box) return;
+  var API = (window.APP_CONFIG || {}).apiBase || '', root = document.body.dataset.root || '';
+  var input = document.getElementById('searchInput'), list = document.getElementById('searchList'), note = document.getElementById('searchNote');
+  var CAT = { notice: '공지사항', letter: '가정통신문', activity: '활동소식' }, entries = null;
+  var get = function (n) { return fetch(API + '/api/data?name=' + n).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
+  function loadStatic() {
+    return new Promise(function (res) {
+      if (window.SEARCH_INDEX) return res();
+      var s = document.createElement('script'); s.src = root + 'assets/js/search-index.js'; s.onload = res; s.onerror = res; document.head.appendChild(s);
+    });
+  }
+  function load() { // 처음 검색할 때 한 번만 모아 둠
+    if (entries) return entries;
+    entries = Promise.all([loadStatic(), get('posts'), get('about'), get('apply')]).then(function (r) {
+      var over = [], a = r[2].item || {}, p = r[3].item || {};
+      var g = [a.gquote, a.gbody, a.gsign].filter(Boolean).join(' ');
+      if (g) over.push({ t: '벧엘소개 · 인사말', u: 'about.html?tab=greeting', x: g });
+      var i = [a.intro, a.overview, a.floors, (a.cards || []).map(function (c) { return c.title + ' ' + c.text; }).join(' ')].filter(Boolean).join(' ');
+      if (i) over.push({ t: '벧엘소개 · 요양원소개', u: 'about.html?tab=intro', x: i });
+      var ap = [p.target, p.steps, p.docs].filter(Boolean).join(' ');
+      if (ap) over.push({ t: '서비스안내 · 입소안내', u: 'admission.html', x: ap });
+      var posts = (r[1].items || []).map(function (x) { return { t: '[' + (CAT[x.cat] || '글') + '] ' + x.title, u: 'notice.html?tab=' + x.cat, x: x.body }; });
+      return (window.SEARCH_INDEX || []).filter(function (e) { return !over.some(function (o) { return o.u === e.u; }); }).concat(over, posts);
+    });
+    return entries;
+  }
+  var esc = function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+  function mark(text, terms) { // 찾은 말에 형광펜
+    var f = document.createDocumentFragment(), re = new RegExp('(' + terms.map(esc).join('|') + ')', 'gi');
+    text.split(re).forEach(function (part, n) { if (n % 2) { var m = document.createElement('mark'); m.textContent = part; f.appendChild(m); } else if (part) f.appendChild(document.createTextNode(part)); });
+    return f;
+  }
+  function run() {
+    var q = input.value.trim(); list.textContent = '';
+    if (!q) { note.textContent = '찾고 싶은 말을 입력해 보세요.'; return; }
+    var terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+    load().then(function (all) {
+      var hits = all.map(function (e) {
+        var T = e.t.toLowerCase(), X = (e.x || '').toLowerCase(), sc = 0;
+        if (!terms.every(function (w) { return T.indexOf(w) > -1 || X.indexOf(w) > -1; })) return null;
+        terms.forEach(function (w) { if (T.indexOf(w) > -1) sc += 5; var i = -1, c = 0; while ((i = X.indexOf(w, i + 1)) > -1 && c < 5) c++; sc += c; });
+        return { e: e, sc: sc, X: X };
+      }).filter(Boolean).sort(function (a, b) { return b.sc - a.sc; }).slice(0, 20);
+      note.textContent = hits.length ? '“' + q + '” 검색 결과 ' + hits.length + '건' : '“' + q + '”에 대한 결과가 없어요. 다른 말로 찾아보세요.';
+      hits.forEach(function (h) {
+        var li = document.createElement('li'), a = document.createElement('a'), t = document.createElement('strong'), s = document.createElement('span');
+        a.href = root + h.e.u; t.appendChild(mark(h.e.t, terms));
+        var x = h.e.x || '', k = Math.min.apply(null, terms.map(function (w) { var i = h.X.indexOf(w); return i < 0 ? 1e9 : i; })), st = k > 1e8 ? 0 : Math.max(0, k - 30);
+        s.appendChild(mark((st ? '… ' : '') + x.slice(st, st + 110) + (x.length > st + 110 ? ' …' : ''), terms));
+        a.append(t, s); li.appendChild(a); list.appendChild(li);
+      });
+    });
+  }
+  function open() { box.hidden = false; input.focus(); load(); }
+  function close() { box.hidden = true; }
+  document.getElementById('searchBtn').addEventListener('click', open);
+  document.getElementById('searchClose').addEventListener('click', close);
+  box.addEventListener('click', function (e) { if (e.target === box) close(); });
+  list.addEventListener('click', function (e) { if (e.target.closest('a')) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  document.getElementById('searchForm').addEventListener('submit', function (e) { e.preventDefault(); run(); });
+  var timer; input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 200); });
 })();
