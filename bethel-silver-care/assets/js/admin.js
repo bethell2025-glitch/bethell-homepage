@@ -115,28 +115,76 @@
       .then(function () { msg.textContent = '올렸어요! 홈페이지 첫 화면에서 확인해 보세요.'; sf.reset(); showSlides(); }).catch(bad(msg));
   });
 
-  // 인사말·요양원소개 글 고치기
+  // 인사말·요양원소개 글/사진 고치기
   var DEF = {
     gquote: '오늘도 어르신 곁에서 정성을 다합니다',
     gbody: '안녕하십니까. 벧엘실버요양원 시설장 박종성 입니다. 정원 29인의 따뜻한 가족 규모 속에서 어르신 한 분 한 분의 존엄과 편안함을 최우선으로 모시고 있습니다.\n\n어르신께는 내 집 같은 편안함을, 보호자님께는 믿고 맡길 수 있는 안심을 드리겠습니다.',
     gsign: '벧엘실버요양원 시설장 박종성',
-    intro: '',
+    intro: '벧엘실버요양원은 경기도 포천시 내촌면에 있는 정원 29인의 노인요양시설입니다.\n소규모 가족 같은 분위기 속에서 어르신 한 분 한 분의 건강과 존엄을 지키며, 맞춤 간호와 물리치료, 인지·정서 프로그램으로 편안한 일상을 도와드립니다.',
     overview: '시설명 | 벧엘실버요양원\n시설 종류 | 노인요양시설\n정원 | 29인\n시설장 | 박종성\n주소 | 경기도 포천시 내촌면 금강로3029번길 3\n전화 | 1660-4382\n팩스 | 031-534-4382\n이메일 | bethell2025@gmail.com',
     floors: '지하 | 대프로그램실 / 식당 / 주방 / 비상재난대비시설 / 세탁실 / 기계실\n1층 | 사무 / 간호 / 물리치료 / 봉사자실\n2층 | 2인실 9실 / 거실 / 보호사실\n3층 | 1인실 8실 / 3인실 1실 / 프로그램실'
   };
-  var af = $('#aboutForm');
+  var CARD_DEF = [['정원 29인 세심한 케어','소규모 정원으로 어르신 개개인의 건강 변화와 생활 습관을 꼼꼼히 살핍니다.'],['존엄과 사랑의 돌봄','어르신의 마음을 먼저 헤아리며 따뜻하고 공경하는 마음으로 함께합니다.'],['포천 내촌면 자연환경','맑은 공기와 쾌적한 층별 생활 공간에서 심신의 안정을 돕습니다.']];
+  var af = $('#aboutForm'), cardImg = ['', '', ''];
   if (af) {
-    var fillAbout = function (doc) { Object.keys(DEF).forEach(function (k) { af.elements[k].value = doc && doc[k] ? doc[k] : DEF[k]; }); };
+    var fillAbout = function (doc) {
+      doc = doc || {};
+      Object.keys(DEF).forEach(function (k) { af.elements[k].value = doc[k] ? doc[k] : DEF[k]; });
+      af.elements.hideOverview.checked = !!doc.hideOverview; af.elements.hideFloors.checked = !!doc.hideFloors;
+      [0, 1, 2].forEach(function (i) {
+        var c = (doc.cards && doc.cards[i]) || null; cardImg[i] = c && c.image || '';
+        af.elements['c' + i + 'title'].value = c ? c.title : CARD_DEF[i][0]; af.elements['c' + i + 'text'].value = c ? c.text : CARD_DEF[i][1];
+        af.elements['c' + i + 'clear'].checked = false; af.elements['c' + i + 'img'].value = '';
+        $('#c' + i + 'note').textContent = cardImg[i] ? '사진이 등록되어 있어요. 새 사진을 고르면 바뀌어요.' : '';
+      });
+    };
     fillAbout(null); load('about').then(function (d) { fillAbout(d.item); });
     af.addEventListener('submit', function (e) {
       e.preventDefault(); var msg = $('.form-msg', af); if (!ready(msg)) return; msg.textContent = '저장 중입니다…';
-      var body = {}; Object.keys(DEF).forEach(function (k) { body[k] = af.elements[k].value; });
-      call('/api/data?name=about', json(body)).then(function () { msg.textContent = '저장했어요! 벧엘소개 페이지에서 확인해 보세요.'; }).catch(bad(msg));
+      var body = {}, cards = [];
+      Object.keys(DEF).forEach(function (k) { body[k] = af.elements[k].value; });
+      body.hideOverview = af.elements.hideOverview.checked; body.hideFloors = af.elements.hideFloors.checked;
+      [0, 1, 2].reduce(function (p, i) {
+        return p.then(function () {
+          var f = af.elements['c' + i + 'img'].files[0];
+          return (f ? upImg(f) : Promise.resolve(af.elements['c' + i + 'clear'].checked ? '' : cardImg[i])).then(function (k) {
+            cards[i] = { title: af.elements['c' + i + 'title'].value, text: af.elements['c' + i + 'text'].value, image: k || '' };
+          });
+        });
+      }, Promise.resolve()).then(function () {
+        body.cards = cards; return call('/api/data?name=about', json(body));
+      }).then(function () {
+        cardImg = cards.map(function (c) { return c.image; });
+        [0, 1, 2].forEach(function (i) { af.elements['c' + i + 'img'].value = ''; af.elements['c' + i + 'clear'].checked = false; $('#c' + i + 'note').textContent = cardImg[i] ? '사진이 등록되어 있어요. 새 사진을 고르면 바뀌어요.' : ''; });
+        msg.textContent = '저장했어요! 벧엘소개 페이지에서 확인해 보세요.';
+      }).catch(bad(msg));
     });
     $('#aboutReset').addEventListener('click', function () {
       var msg = $('.form-msg', af); if (!ready(msg)) return;
-      if (!confirm('고친 내용을 모두 지우고 처음 내용으로 되돌릴까요?')) return;
+      if (!confirm('고친 내용과 카드 사진을 모두 지우고 처음 내용으로 되돌릴까요?')) return;
       call('/api/data?name=about', json({})).then(function () { fillAbout(null); msg.textContent = '처음 내용으로 되돌렸어요.'; }).catch(bad(msg));
+    });
+  }
+
+  // 입소안내 글 고치기
+  var DEF_APPLY = {
+    target: '장기요양등급 판정자 (1~5등급 시설급여)\n65세 이상 어르신 또는 65세 미만 노인성 질환자 (치매, 중풍, 파킨슨 등)\n상시 돌봄 및 전문 요양 서비스가 필요하신 분',
+    steps: '상담 및 문의 | 전화 및 온라인 상담\n시설 방문 및 상담 | 시설 견학 및 대면 상담\n입소 결정 | 입소 가능 여부 심사\n계약 체결 | 이용 계약서 작성 및 서류 제출\n입소 및 적응 | 입소 및 맞춤형 케어 시작',
+    docs: '장기요양인정서 & 개인별장기요양이용계획서\n의사 소견서 또는 진단서 (전염성 질환 검사 결과 포함)\n주민등록등본 또는 가족관계증명서\n어르신 및 보호자 신분증 사본\n드시던 약 및 처방전\n개인 소지품 (의복, 세면도구 등)'
+  };
+  var pf2 = $('#applyForm');
+  if (pf2) {
+    var fillApply = function (doc) { Object.keys(DEF_APPLY).forEach(function (k) { pf2.elements[k].value = doc && doc[k] ? doc[k] : DEF_APPLY[k]; }); };
+    fillApply(null); load('apply').then(function (d) { fillApply(d.item); });
+    pf2.addEventListener('submit', function (e) {
+      e.preventDefault(); var msg = $('.form-msg', pf2); if (!ready(msg)) return; msg.textContent = '저장 중입니다…';
+      var body = {}; Object.keys(DEF_APPLY).forEach(function (k) { body[k] = pf2.elements[k].value; });
+      call('/api/data?name=apply', json(body)).then(function () { msg.textContent = '저장했어요! 입소안내 페이지에서 확인해 보세요.'; }).catch(bad(msg));
+    });
+    $('#applyReset').addEventListener('click', function () {
+      var msg = $('.form-msg', pf2); if (!ready(msg)) return;
+      if (!confirm('고친 내용을 모두 지우고 처음 내용으로 되돌릴까요?')) return;
+      call('/api/data?name=apply', json({})).then(function () { fillApply(null); msg.textContent = '처음 내용으로 되돌렸어요.'; }).catch(bad(msg));
     });
   }
 

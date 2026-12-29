@@ -137,7 +137,7 @@ document.querySelectorAll('[data-latest]').forEach(function (box) {
       var meta = document.createElement('p');
       meta.className = 'note'; meta.style.margin = '0 0 .8rem';
       meta.textContent = '마지막 등록일: ' + new Date(it.uploadedAt).toLocaleDateString('ko-KR');
-      if (box.dataset.latest !== 'admission') view.appendChild(meta);
+      if (box.dataset.latest !== 'admission' && box.dataset.latest !== 'greeting') view.appendChild(meta);
       if (it.contentType === 'application/pdf') {
         var fr = document.createElement('iframe');
         fr.src = it.url; fr.title = '등록된 PDF'; fr.className = 'latest__pdf';
@@ -254,6 +254,17 @@ document.querySelectorAll('.maptabs').forEach(function (bar) {
     rows.forEach(function (r) { var tr = t.insertRow(), th = document.createElement('th'), td = tr.insertCell(); th.textContent = r[0]; tr.insertBefore(th, td); cell(td, r[0], r[1]); });
     wrap.appendChild(t); box.textContent = ''; box.appendChild(wrap);
   }
+  function hide(box) { if (!box) return; box.hidden = true; var h = box.previousElementSibling; if (h && h.tagName === 'H2') h.hidden = true; }
+  function cards(box, items) { // 카드 3개 (사진이 있으면 이모지 대신 사진)
+    if (!box) return; box.textContent = ''; var EM = ['\ud83c\udfe1', '\ud83d\udc9a', '\ud83c\udf3f'];
+    items.forEach(function (c, i) {
+      if (!c.title && !c.text && !c.image) return;
+      var b = document.createElement('div'); b.className = 'box';
+      if (c.image) { var im = document.createElement('img'); im.className = 'box__photo'; im.src = API + '/api/img?k=' + encodeURIComponent(c.image); im.alt = c.title || ''; im.loading = 'lazy'; b.appendChild(im); }
+      else { var sp = document.createElement('span'); sp.className = 'ico'; sp.setAttribute('aria-hidden', 'true'); sp.textContent = EM[i] || '\u2728'; b.appendChild(sp); }
+      var h = document.createElement('h3'), p = document.createElement('p'); h.textContent = c.title || ''; p.textContent = c.text || ''; b.append(h, p); box.appendChild(b);
+    });
+  }
   fetch(API + '/api/data?name=about').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) {
     var a = d.item || {};
     if (a.gquote && one('quote')) one('quote').textContent = '\u201c' + a.gquote + '\u201d';
@@ -262,5 +273,31 @@ document.querySelectorAll('.maptabs').forEach(function (bar) {
     if (a.intro && one('introtext')) { one('introtext').textContent = a.intro; one('introtext').hidden = false; }
     if (a.overview) table(one('overview'), a.overview, true);
     if (a.floors) table(one('floors'), a.floors, false);
+    if (a.hideOverview) hide(one('overview'));
+    if (a.hideFloors) hide(one('floors'));
+    if (a.cards && a.cards.length) cards(one('cards'), a.cards);
+  }).catch(function () {});
+})();
+
+// ===== 입소안내: 관리자가 고친 글 보여주기 (비어 있으면 처음 내용) =====
+(function () {
+  var box = function (k) { return document.querySelector('[data-apply="' + k + '"]'); };
+  if (!box('steps')) return;
+  var API = (window.APP_CONFIG || {}).apiBase || '', IC = ['\ud83d\udcde', '\ud83c\udfe0', '\ud83d\udccb', '\u270d\ufe0f', '\ud83c\udfe1', '\u2728'];
+  var lines = function (t) { return String(t || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean); };
+  function list(el, items) { if (!el || !items.length) return; el.textContent = ''; items.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; el.appendChild(li); }); }
+  fetch(API + '/api/data?name=apply').then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) {
+    var a = d.item || {};
+    list(box('target'), lines(a.target)); list(box('docs'), lines(a.docs));
+    var rows = lines(a.steps).map(function (l) { var i = l.indexOf('|'); return i < 0 ? [l, ''] : [l.slice(0, i).trim(), l.slice(i + 1).trim()]; });
+    if (!rows.length) return;
+    var ol = box('steps'); ol.textContent = '';
+    rows.forEach(function (r, n) {
+      var li = document.createElement('li'); li.className = 'apply-step';
+      var num = document.createElement('span'); num.className = 'apply-step__n'; num.textContent = n + 1;
+      var ico = document.createElement('span'); ico.className = 'apply-step__ico'; ico.setAttribute('aria-hidden', 'true'); ico.textContent = IC[n % IC.length];
+      var st = document.createElement('strong'); st.textContent = r[0]; var sp = document.createElement('span'); sp.textContent = r[1];
+      li.append(num, ico, st, sp); ol.appendChild(li);
+    });
   }).catch(function () {});
 })();
