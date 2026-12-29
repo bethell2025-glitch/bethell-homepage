@@ -426,3 +426,25 @@ a.slide { color: #fff; text-decoration: none; cursor: pointer; }
 .search__list strong { display: block; color: var(--deep); }
 .search__list span { display: block; font-size: .86rem; color: var(--muted); overflow-wrap: anywhere; }
 mark { background: #FFE9A8; color: inherit; border-radius: 3px; padding: 0 .1em; }
+
+/* ===== 첫 화면 알림마당: 최신글 미리보기 ===== */
+@media (min-width: 1024px) { .cards { grid-template-columns: 1fr 1fr; } }
+.notice-preview { list-style: none; margin: 0; padding: 0; }
+.notice-preview > li > span { color: var(--muted); font-size: .9rem; }
+.pv { border-bottom: 1px dashed #d9e2de; }
+.pv:last-child { border-bottom: 0; }
+.pv__a { display: flex; align-items: center; gap: .8rem; padding: .75rem .3rem; border-radius: 12px; }
+.pv__a:hover { background: var(--light); }
+.pv__txt { flex: 1; min-width: 0; display: block; }
+.pv__head { display: flex; align-items: center; gap: .5rem; }
+.pv__head time { font-size: .78rem; color: var(--muted); }
+.pv__title { display: block; margin-top: .15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv__body { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .85rem; color: var(--muted); }
+.pv__img { flex: none; width: 64px; height: 64px; object-fit: cover; border-radius: 10px; }
+
+/* ===== 안쪽 페이지 맨 위 제목 줄: 높이를 줄였어요 ===== */
+.page-head { padding: .75rem 0; }
+.page-head h1 { font-size: clamp(1.25rem, 3.4vw, 1.55rem); line-height: 1.25; }
+.page-head .eyebrow { font-size: .68rem; line-height: 1.2; }
+.page-head p { margin-top: .1rem; font-size: .85rem; }
+.section { padding-top: 1.3rem; }

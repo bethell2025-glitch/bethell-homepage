@@ -196,11 +196,19 @@ document.querySelectorAll('.maptabs').forEach(function (bar) {
       if (window.applyNoticeFilter) window.applyNoticeFilter();
     });
   });
-  document.querySelectorAll('[data-posts-home]').forEach(function (ul) {
+  document.querySelectorAll('[data-posts-home]').forEach(function (ul) { // 첫 화면 알림마당: 최신글 미리보기
     get('posts').then(function (d) {
-      var items = (d.items || []).slice(0, 3); if (!items.length) return;
+      var items = (d.items || []).slice(0, 4); if (!items.length) return;
       ul.textContent = '';
-      items.forEach(function (p) { var li = mk('li'), a = mk('a', '', p.title); a.href = 'notice.html'; li.append(a, mk('time', '', day(p.createdAt))); ul.appendChild(li); });
+      items.forEach(function (p) {
+        var li = mk('li', 'pv'), a = mk('a', 'pv__a'), txt = mk('span', 'pv__txt'), head = mk('span', 'pv__head');
+        a.href = 'notice.html?tab=' + p.cat;
+        head.append(mk('span', 'post__tag', CAT[p.cat] || ''), mk('time', '', day(p.createdAt)));
+        txt.append(head, mk('strong', 'pv__title', p.title), mk('span', 'pv__body', (p.body || '').replace(/\s+/g, ' ').slice(0, 90)));
+        a.appendChild(txt);
+        if (p.images && p.images[0]) { var im = mk('img', 'pv__img'); im.src = img(p.images[0]); im.alt = ''; im.loading = 'lazy'; a.appendChild(im); }
+        li.appendChild(a); ul.appendChild(li);
+      });
     });
   });
   document.querySelectorAll('[data-gallery]').forEach(function (box) {
