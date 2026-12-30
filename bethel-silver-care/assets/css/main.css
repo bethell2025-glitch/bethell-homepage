@@ -468,3 +468,9 @@ mark { background: #FFE9A8; color: inherit; border-radius: 3px; padding: 0 .1em;
 .editor figcaption:empty::before { content: "사진 설명 (선택)"; color: #aab5b1; }
 /* 푸터 가운데 정렬 */
 .footer-row { flex-direction: column; justify-content: center; text-align: center; gap: .6rem; }
+
+/* 첫 화면 갤러리 : 알림마당 = 정확히 50 : 50 */
+@media (min-width: 1024px) { .cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+/* 첫 화면에서 눌러 이동한 글 표시 */
+.post { scroll-margin-top: 92px; }
+.post--target { outline: 2px solid var(--deep); outline-offset: 2px; }

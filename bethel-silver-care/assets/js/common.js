@@ -187,7 +187,7 @@ document.querySelectorAll('.maptabs').forEach(function (bar) {
       var items = d.items || []; if (!items.length) return;
       box.textContent = '';
       items.forEach(function (p) {
-        var det = mk('details', 'post'), sum = mk('summary'); det.dataset.itemType = p.cat;
+        var det = mk('details', 'post'), sum = mk('summary'); det.dataset.itemType = p.cat; det.id = 'post-' + p.id;
         sum.append(mk('span', 'post__tag', CAT[p.cat] || ''), mk('span', 'post__title', p.title), mk('time', '', day(p.createdAt)));
         if (p.blocks && p.blocks.length) { // 글과 사진이 올린 순서 그대로
           var bd = mk('div', 'post__blocks');
@@ -205,6 +205,13 @@ document.querySelectorAll('.maptabs').forEach(function (bar) {
         box.appendChild(det);
       });
       if (window.applyNoticeFilter) window.applyNoticeFilter();
+      try { // 주소에 post=글번호 가 있으면 그 글을 바로 펼쳐서 보여주기
+        var want = new URLSearchParams(location.search).get('post'), tg = want && document.getElementById('post-' + want);
+        if (tg) {
+          var tb = document.querySelector('.tabs button[data-type="' + tg.dataset.itemType + '"]'); if (tb) tb.click();
+          tg.open = true; tg.classList.add('post--target'); tg.scrollIntoView({ block: 'start' });
+        }
+      } catch (e) {}
     });
   });
   document.querySelectorAll('[data-posts-home]').forEach(function (ul) { // 첫 화면 알림마당: 최신글 미리보기
@@ -213,7 +220,7 @@ document.querySelectorAll('.maptabs').forEach(function (bar) {
       ul.textContent = '';
       items.forEach(function (p) {
         var li = mk('li', 'pv'), a = mk('a', 'pv__a'), txt = mk('span', 'pv__txt'), head = mk('span', 'pv__head');
-        a.href = 'notice.html?tab=' + p.cat;
+        a.href = 'notice.html?tab=' + p.cat + '&post=' + encodeURIComponent(p.id);
         head.append(mk('span', 'post__tag', CAT[p.cat] || ''), mk('time', '', day(p.createdAt)));
         txt.append(head, mk('strong', 'pv__title', p.title), mk('span', 'pv__body', (p.body || '').replace(/\s+/g, ' ').slice(0, 90)));
         a.appendChild(txt);
@@ -362,7 +369,7 @@ window.selectTab();
       if (i) over.push({ t: '벧엘소개 · 요양원소개', u: 'about.html?tab=intro', x: i });
       var ap = [p.target, p.steps, p.docs].filter(Boolean).join(' ');
       if (ap) over.push({ t: '서비스안내 · 입소안내', u: 'admission.html', x: ap });
-      var posts = (r[1].items || []).map(function (x) { return { t: '[' + (CAT[x.cat] || '글') + '] ' + x.title, u: 'notice.html?tab=' + x.cat, x: x.body }; });
+      var posts = (r[1].items || []).map(function (x) { return { t: '[' + (CAT[x.cat] || '글') + '] ' + x.title, u: 'notice.html?tab=' + x.cat + '&post=' + encodeURIComponent(x.id), x: x.body }; });
       return (window.SEARCH_INDEX || []).filter(function (e) { return !over.some(function (o) { return o.u === e.u; }); }).concat(over, posts);
     });
     return entries;
