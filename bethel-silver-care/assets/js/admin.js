@@ -27,13 +27,15 @@
     return Array.from(files).reduce(function (p, f) { return p.then(function () { return upImg(f).then(function (k) { keys.push(k); }); }); }, Promise.resolve()).then(function () { return keys; });
   }
   function load(name) { return fetch(API + '/api/data?name=' + name).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); }
-  function row(parent, label, thumb, onDel) {
+  var editHook = null; // 글 수정 화면으로 불러오는 함수 (아래 글쓰기 부분에서 연결)
+  function row(parent, label, thumb, onDel, onEdit) {
     var l = document.createElement('li');
     if (thumb) { var im = document.createElement('img'); im.src = API + '/api/img?k=' + encodeURIComponent(thumb); im.alt = ''; l.appendChild(im); }
     var s = document.createElement('span'); s.textContent = label;
     var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn--danger btn--sm'; b.textContent = '삭제';
     b.onclick = function () { if (confirm('정말 삭제할까요? 되돌릴 수 없어요.')) onDel(); };
-    l.append(s, b); parent.appendChild(l);
+    if (onEdit) { var e = document.createElement('button'); e.type = 'button'; e.className = 'btn btn--sm'; e.textContent = '수정'; e.onclick = onEdit; l.append(s, e, b); } else l.append(s, b);
+    parent.appendChild(l);
   }
   function del(name, id, then) {
     var m = $('#adminMsg'); if (!ready(m)) return; m.textContent = '삭제 중…';
@@ -43,7 +45,7 @@
     var ul = $('#postList'); if (!ul) return;
     load('posts').then(function (d) {
       ul.textContent = ''; (d.items || []).forEach(function (p) {
-        row(ul, '[' + (CAT[p.cat] || '') + '] ' + p.title + ' · ' + new Date(p.createdAt).toLocaleDateString('ko-KR'), p.images && p.images[0], function () { del('posts', p.id, showPosts); });
+        row(ul, '[' + (CAT[p.cat] || '') + '] ' + p.title + ' · ' + new Date(p.createdAt).toLocaleDateString('ko-KR'), p.images && p.images[0], function () { del('posts', p.id, showPosts); }, function () { if (editHook) editHook(p); });
       });
       if (!ul.children.length) ul.innerHTML = '<li><span>등록된 글이 없어요.</span></li>';
     });
@@ -76,7 +78,7 @@
   });
 
   // 글 올리기: 글과 사진을 한 칸에서 (붙여넣기 · 사진 넣기 · 끌어놓기)
-  var pf = $('#postForm'), ed = $('#postEditor');
+  var pf = $('#postForm'), ed = $('#postEditor'), editId = null;
   if (pf && ed) {
     var warn = function (t) { $('.form-msg', pf).textContent = t; };
     var topBlock = function () { // 지금 커서가 있는 줄(맨 바깥 상자)
@@ -169,9 +171,28 @@
       if (ed.querySelector('figure[data-state="uploading"]')) { msg.textContent = '사진을 올리는 중이에요. 잠시 뒤 다시 눌러 주세요.'; return; }
       var list = collect(); if (!list.length) { msg.textContent = '내용을 쓰거나 사진을 넣어 주세요.'; return; }
       msg.textContent = '올리는 중입니다…';
-      call('/api/data?name=posts', json({ cat: el.cat.value, title: el.title.value, blocks: list }))
-        .then(function () { msg.textContent = '올렸어요! 알림마당에서 확인해 보세요.'; pf.reset(); ed.textContent = ''; showPosts(); }).catch(bad(msg));
+      var body = { cat: el.cat.value, title: el.title.value, blocks: list }, was = editId;
+      if (was) { body.op = 'update'; body.id = was; }
+      call('/api/data?name=posts', json(body))
+        .then(function () { msg.textContent = was ? '수정했어요! 알림마당에서 확인해 보세요.' : '올렸어요! 알림마당에서 확인해 보세요.'; endEdit(true); showPosts(); }).catch(bad(msg));
     });
+    function endEdit(keepMsg) { // 수정 모드 끝내고 빈 글쓰기 화면으로
+      editId = null; var m = $('.form-msg', pf).textContent; pf.reset(); ed.textContent = '';
+      $('#postHeading').textContent = '✏️ 글 올리기'; $('#postSubmit').textContent = '올리기'; $('#postCancel').hidden = true;
+      if (keepMsg) $('.form-msg', pf).textContent = m;
+    }
+    $('#postCancel').addEventListener('click', function () { endEdit(false); });
+    editHook = function (p) { // 올린 글을 편집 칸으로 불러오기
+      var blocks = p.blocks && p.blocks.length ? p.blocks : (String(p.body || '').split(/\n\s*\n/).filter(function (t) { return t.trim(); }).map(function (t) { return { t: 'p', text: t.trim() }; })
+        .concat((p.images || []).map(function (k) { return { t: 'img', key: k, cap: '' }; })));
+      editId = p.id; pf.elements.cat.value = p.cat; pf.elements.title.value = p.title; ed.textContent = '';
+      blocks.forEach(function (b) {
+        if (b.t === 'img') { var f = makeFig(API + '/api/img?k=' + encodeURIComponent(b.key), b.cap); f.dataset.key = b.key; f.dataset.state = 'done'; ed.appendChild(f); }
+        else { var q = document.createElement('p'); q.textContent = b.text; ed.appendChild(q); }
+      });
+      $('#postHeading').textContent = '✏️ 글 고치기'; $('#postSubmit').textContent = '수정 저장'; $('#postCancel').hidden = false;
+      $('.form-msg', pf).textContent = '고친 뒤 “수정 저장”을 눌러 주세요.'; pf.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
   }
 
   // 갤러리 사진 올리기
