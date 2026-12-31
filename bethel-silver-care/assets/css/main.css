@@ -474,3 +474,25 @@ mark { background: #FFE9A8; color: inherit; border-radius: 3px; padding: 0 .1em;
 /* 첫 화면에서 눌러 이동한 글 표시 */
 .post { scroll-margin-top: 92px; }
 .post--target { outline: 2px solid var(--deep); outline-offset: 2px; }
+
+/* ===== 글 꾸미기 도구 / 꾸민 글 보이기 ===== */
+.editor-tools { display: flex; flex-wrap: wrap; gap: .3rem; margin: .4rem 0; }
+.editor-tools button, .tool-color { padding: .3rem .6rem; border: 1px solid #cfdcd6; background: #fff; border-radius: 8px; font-size: .82rem; font-weight: 700; line-height: 1.4; }
+.editor-tools button:hover { background: var(--light); }
+.tool-color { display: inline-flex; align-items: center; gap: .2rem; cursor: pointer; }
+.tool-color input { width: 1.6rem; height: 1.4rem; padding: 0; border: 0; background: none; cursor: pointer; }
+.editor-tools.is-source button:not(.tool-src) { opacity: .4; pointer-events: none; }
+.editor[hidden] { display: none; }
+.editor--src { width: 100%; font: .82rem/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre; resize: vertical; }
+.editor h2, .post__html h2 { font-size: 1.2rem; color: var(--deep); margin: .9rem 0 .4rem; }
+.editor h3, .post__html h3 { font-size: 1.05rem; color: var(--deep); margin: .8rem 0 .3rem; }
+.editor ul, .editor ol, .post__html ul, .post__html ol { padding-left: 1.4rem; margin: 0 0 .8rem; }
+.editor blockquote, .post__html blockquote { margin: 0 0 .8rem; padding: .2rem .9rem; border-left: 3px solid var(--gold); color: var(--muted); }
+.editor hr, .post__html hr { border: 0; border-top: 1px solid #d9e2de; margin: 1rem 0; }
+.editor a, .post__html a { color: var(--teal-2); text-decoration: underline; }
+.post__html { padding: 0 1rem 1rem; font-size: .95rem; }
+.post__html p, .post__html div { margin: 0 0 .8rem; }
+.post__html img { display: block; max-width: 100%; margin: 0 auto; border-radius: 12px; cursor: zoom-in; }
+.post__html figure { margin: .3rem 0 1rem; text-align: center; }
+.post__html figcaption { margin-top: .4rem; font-size: .88rem; color: var(--muted); }
+.post__html figcaption:empty { display: none; }

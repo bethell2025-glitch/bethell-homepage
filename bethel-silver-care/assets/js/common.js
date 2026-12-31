@@ -189,7 +189,11 @@ document.querySelectorAll('.maptabs').forEach(function (bar) {
       items.forEach(function (p) {
         var det = mk('details', 'post'), sum = mk('summary'); det.dataset.itemType = p.cat; det.id = 'post-' + p.id;
         sum.append(mk('span', 'post__tag', CAT[p.cat] || ''), mk('span', 'post__title', p.title), mk('time', '', day(p.createdAt)));
-        if (p.blocks && p.blocks.length) { // 글과 사진이 올린 순서 그대로
+        if (p.html) { // 서식이 있는 글 (한 번 더 안전하게 걸러서 보여줘요)
+          var hd = mk('div', 'post__html'); hd.appendChild(window.cleanHtml(p.html, { live: true }));
+          hd.querySelectorAll('img').forEach(function (im) { im.loading = 'lazy'; im.onclick = function () { zoom(im.src); }; });
+          det.append(sum, hd);
+        } else if (p.blocks && p.blocks.length) { // 글과 사진이 올린 순서 그대로
           var bd = mk('div', 'post__blocks');
           p.blocks.forEach(function (b) {
             if (b.t === 'img') {
@@ -411,3 +415,40 @@ window.selectTab();
   document.getElementById('searchForm').addEventListener('submit', function (e) { e.preventDefault(); run(); });
   var timer; input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 200); });
 })();
+
+// ===== 서식 있는 글을 안전하게 걸러 주는 함수 (허용한 태그·꾸밈만 남기고 나머지는 버려요) =====
+window.cleanHtml = function (html, opt) {
+  opt = opt || {};
+  var API = (window.APP_CONFIG || {}).apiBase || '', IMGK = /^img\/\d{13}-[a-z0-9]{4}\.(jpg|png|webp)$/;
+  var OK = { p: 1, div: 1, br: 1, strong: 1, em: 1, u: 1, s: 1, span: 1, h2: 1, h3: 1, ul: 1, ol: 1, li: 1, blockquote: 1, hr: 1, a: 1, img: 1, figure: 1, figcaption: 1, sub: 1, sup: 1 };
+  var MAP = { b: 'strong', i: 'em', strike: 's', h1: 'h2', h4: 'h3', h5: 'h3', h6: 'h3', font: 'span' };
+  var DROP = /^(script|style|iframe|object|embed|textarea|title|head|svg|math|template|noscript|select|button|form|link|meta)$/;
+  var FS = { 1: '.8rem', 2: '.9rem', 3: '1rem', 4: '1.15rem', 5: '1.4rem', 6: '1.8rem', 7: '2.4rem' };
+  var PROPS = { color: /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]{3,20})$/i, 'font-size': /^\d{1,3}(\.\d+)?(px|rem|em|%)$/, 'text-align': /^(left|center|right|justify)$/, 'font-weight': /^(normal|bold|[1-9]00)$/, 'font-style': /^(normal|italic)$/, 'text-decoration': /^(none|underline|line-through)( (underline|line-through))?$/ };
+  var style = function (s) { return String(s || '').split(';').map(function (d) { var i = d.indexOf(':'); if (i < 0) return ''; var k = d.slice(0, i).trim().toLowerCase(), v = d.slice(i + 1).trim(); return PROPS[k] && PROPS[k].test(v) ? k + ':' + v : ''; }).filter(Boolean).join(';'); };
+  var frag = document.createDocumentFragment(), doc = new DOMParser().parseFromString(html || '', 'text/html');
+  (function walk(src, dst) {
+    src.childNodes.forEach(function (c) {
+      if (c.nodeType === 3) { dst.appendChild(document.createTextNode(c.nodeValue)); return; }
+      if (c.nodeType !== 1) return;
+      var n = c.tagName.toLowerCase(); if (DROP.test(n)) return;
+      var t = MAP[n] || n;
+      if (!OK[t]) { walk(c, dst); return; }
+      if (t === 'img') {
+        var k = c.getAttribute('data-key') || '', im = null;
+        if (IMGK.test(k)) { im = document.createElement('img'); im.setAttribute('data-key', k); if (opt.live) im.src = API + '/api/img?k=' + encodeURIComponent(k); im.alt = (c.getAttribute('alt') || '').slice(0, 200); }
+        else if (opt.paste) { var u = c.getAttribute('src') || ''; if (/^(data:image\/|https?:)/i.test(u)) { im = document.createElement('img'); im.setAttribute('data-pending', '1'); im.setAttribute('data-pending-src', u); } }
+        if (im) dst.appendChild(im);
+        return;
+      }
+      var el = document.createElement(t);
+      if (t === 'a') { var h = (c.getAttribute('href') || '').trim(); if (/^(https?:\/\/|mailto:|tel:)[^\s"'<>]+$/i.test(h) || /^[a-z0-9_\/-]+\.html(\?[\w=&%-]*)?$/i.test(h)) { el.setAttribute('href', h); if (/^https?:/i.test(h)) { el.target = '_blank'; el.rel = 'noopener'; } } }
+      var st = style(c.getAttribute('style'));
+      if (n === 'font') { var fz = FS[c.getAttribute('size')]; if (fz) st = 'font-size:' + fz + ';' + st; var fc = c.getAttribute('color') || ''; if (/^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i.test(fc)) st = 'color:' + fc + ';' + st; }
+      if (st && t !== 'br' && t !== 'hr') el.setAttribute('style', st);
+      if (t !== 'br' && t !== 'hr') walk(c, el);
+      dst.appendChild(el);
+    });
+  })(doc.body, frag);
+  return frag;
+};
