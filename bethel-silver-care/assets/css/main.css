@@ -580,3 +580,6 @@ mark { background: #FFE9A8; color: inherit; border-radius: 3px; padding: 0 .1em;
 .file-list img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; }
 .file-list span { flex: 1 1 8rem; }
 .file-list .btn { padding: .3rem .7rem; margin: 0; }
+
+/* 보호자 게시판 */
+.fam-body img { max-width: 100%; height: auto; border-radius: 12px; }

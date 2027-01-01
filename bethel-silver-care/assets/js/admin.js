@@ -2,7 +2,7 @@
 (function () {
   var API = (window.APP_CONFIG || {}).apiBase || '';
   var $ = function (s, r) { return (r || document).querySelector(s); };
-  var CAT = { notice: '공지사항', letter: '가정통신문', activity: '활동소식' };
+  var CAT = { notice: '공지사항', letter: '가정통신문', activity: '활동소식', family: '보호자 게시판' };
   var ERR = { 401: '로그인이 만료됐어요. 다시 로그인해 주세요.', 413: '파일이 너무 커요.', 415: 'PDF 또는 JPG·PNG·WEBP 사진만 올릴 수 있어요.', 500: '서버 설정이 아직 끝나지 않았어요.' };
   var token = function () { try { return sessionStorage.getItem('adminToken') || ''; } catch (e) { return ''; } };
   var setToken = function (t) { try { if (t) sessionStorage.setItem('adminToken', t); else sessionStorage.removeItem('adminToken'); } catch (e) {} };
@@ -43,9 +43,11 @@
   }
   function showPosts() {
     var ul = $('#postList'); if (!ul) return;
-    load('posts').then(function (d) {
-      ul.textContent = ''; (d.items || []).forEach(function (p) {
-        row(ul, '[' + (CAT[p.cat] || '') + '] ' + p.title + ' · ' + new Date(p.createdAt).toLocaleDateString('ko-KR'), p.images && p.images[0], function () { del('posts', p.id, showPosts); }, function () { if (editHook) editHook(p); });
+    Promise.all([load('posts'), load('family')]).then(function (r) {
+      var all = (r[0].items || []).concat((r[1].items || []).map(function (p) { return Object.assign({}, p, { cat: 'family', fam: true }); }));
+      all.sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; });
+      ul.textContent = ''; all.forEach(function (p) {
+        row(ul, '[' + (CAT[p.cat] || '') + '] ' + p.title + ' · ' + new Date(p.createdAt).toLocaleDateString('ko-KR'), p.images && p.images[0], function () { del(p.fam ? 'family' : 'posts', p.id, showPosts); }, function () { if (editHook) editHook(p); });
       });
       if (!ul.children.length) ul.innerHTML = '<li><span>등록된 글이 없어요.</span></li>';
     });
@@ -224,7 +226,7 @@
       var body = { cat: el.cat.value, title: el.title.value, html: serialize() }, was = editId;
       if (was) { body.op = 'update'; body.id = was; }
       msg.textContent = '올리는 중입니다…';
-      call('/api/data?name=posts', json(body))
+      call('/api/data?name=' + (el.cat.value === 'family' ? 'family' : 'posts'), json(body))
         .then(function () { msg.textContent = was ? '수정했어요! 알림마당에서 확인해 보세요.' : '올렸어요! 알림마당에서 확인해 보세요.'; endEdit(true); showPosts(); }).catch(bad(msg));
     });
     function endEdit(keepMsg) { // 수정 모드 끝내고 빈 글쓰기 화면으로
