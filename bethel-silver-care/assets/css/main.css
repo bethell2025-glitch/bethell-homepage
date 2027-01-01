@@ -551,3 +551,8 @@ mark { background: #FFE9A8; color: inherit; border-radius: 3px; padding: 0 .1em;
   .post summary .post__title { order: 3; flex: 0 0 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
   .post summary time { margin-left: auto; }
 }
+
+/* 식단표 목록 */
+.meal-list { list-style: none; margin: 0 0 1.2rem; padding: 0; display: grid; gap: .5rem; max-width: 560px; }
+.meal-list button { width: 100%; text-align: left; padding: .75rem 1rem; background: #fff; border: 1px solid #cfdcd6; border-radius: 12px; }
+.meal-list button[aria-pressed="true"] { background: #E7F4EE; border-color: var(--deep); color: var(--deep); font-weight: 700; }
