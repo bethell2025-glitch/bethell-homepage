@@ -33,6 +33,7 @@
       <button type="button" data-target="a-about" aria-pressed="false">소개글</button>
       <button type="button" data-target="a-apply" aria-pressed="false">입소안내</button>
       <button type="button" data-target="a-popup" aria-pressed="false">팝업</button>
+      <button type="button" data-target="a-guardian" aria-pressed="false">보호자</button>
     </div>
     <section data-panel="a-files">
       <div class="grid-3"><form class="box" data-upload="meal">
@@ -188,6 +189,20 @@
       <ul class="adm-list" id="popupList"></ul>
       <p class="note">켜진 팝업 중 최신 순으로 위에서 정한 개수만 첫 화면에서 차례로 보여요. 방문자는 팝업마다 “오늘 하루 보지 않기”로 닫을 수 있어요.</p>
     </section>
+    </section>
+    <section data-panel="a-guardian" hidden>
+      <form class="box" id="guardianForm">
+        <h3>👪 보호자 등록</h3>
+        <label class="field">보호자 이름<input name="name" maxlength="20" required></label>
+        <label class="field">보호자 비밀번호 (4~40자)<input name="password" minlength="4" maxlength="40" required autocomplete="off"></label>
+        <button class="btn" type="submit">등록하기</button>
+        <p class="form-msg" id="guardianMsg" role="status"></p>
+      </form>
+      <h2 id="guardianCount">등록된 보호자</h2>
+      <ul class="adm-list" id="guardianList"></ul>
+      <button class="btn btn--sm" id="guardianRefresh" type="button">목록 새로고침</button>
+      <p class="note">보호자마다 다른 비밀번호를 정해 주세요. 비밀번호는 저장 후 다시 볼 수 없어요. 잊으셨다면 ‘비밀번호 바꾸기’로 새로 정하세요. 삭제하면 그 보호자는 바로 들어갈 수 없어요.</p>
+    </section>
     </div>
   </div>
 </main>
@@ -195,5 +210,6 @@
   <script src="../assets/js/navigation.js"></script>
   <script src="../assets/js/common.js"></script>
   <script src="../assets/js/admin.js"></script>
+  <script src="../assets/js/admin-guardians.js"></script>
 </body>
 </html>
