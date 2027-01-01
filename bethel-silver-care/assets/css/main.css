@@ -497,9 +497,12 @@ mark { background: #FFE9A8; color: inherit; border-radius: 3px; padding: 0 .1em;
 .post__html figcaption { margin-top: .4rem; font-size: .88rem; color: var(--muted); }
 .post__html figcaption:empty { display: none; }
 
-/* 주요사업 사진 카드 */
-.svc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-.svc { background: #fff; border-radius: 18px; padding: .9rem; box-shadow: 0 1px 6px rgba(0,0,0,.07); }
-.svc img { display: block; width: 100%; height: auto; aspect-ratio: 243 / 118; object-fit: cover; border-radius: 12px; }
-.svc h3 { font-size: 1.05rem; color: var(--deep); margin: .8rem 0 .3rem; }
-.svc p { font-size: .82rem; line-height: 1.65; margin: 0; }
+/* 주요사업 사진 카드: 넓은 화면에서 3개씩 */
+.svc-wrap { max-width: 1320px; }
+.svc-grid { display: grid; grid-template-columns: 1fr; gap: 1.4rem; }
+@media (min-width: 640px) { .svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 960px) { .svc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.svc { background: #fff; border-radius: 20px; padding: 1rem 1rem 1.4rem; box-shadow: 0 1px 6px rgba(0,0,0,.07); }
+.svc img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; }
+.svc h3 { font-size: 1.2rem; color: var(--deep); margin: 1rem .2rem .4rem; }
+.svc p { font-size: .92rem; line-height: 1.7; margin: 0 .2rem; }
