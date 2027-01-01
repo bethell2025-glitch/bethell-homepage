@@ -39,13 +39,15 @@
         <h3>🥗 월간식단표</h3>
         <label class="field">PDF 또는 사진<input type="file" name="file" accept="application/pdf,image/jpeg,image/png,image/webp"></label>
         <button class="btn" type="submit">올리기</button>
-        <button class="btn btn--danger" type="button" data-del-upload="meal">현재 파일 삭제</button>
+        <h4>올린 식단표 목록</h4>
+        <ul class="file-list" data-files="meal"></ul>
         <p class="form-msg" role="status"></p>
       </form><form class="box" data-upload="program">
         <h3>📅 월간계획표</h3>
         <label class="field">PDF 또는 사진<input type="file" name="file" accept="application/pdf,image/jpeg,image/png,image/webp"></label>
         <button class="btn" type="submit">올리기</button>
-        <button class="btn btn--danger" type="button" data-del-upload="program">현재 파일 삭제</button>
+        <h4>올린 계획표 목록</h4>
+        <ul class="file-list" data-files="program"></ul>
         <p class="form-msg" role="status"></p>
       </form></div>
       <p class="note">PDF · JPG · PNG · WEBP, 10MB 이하. 마지막에 올린 파일이 보여요. 삭제하면 기본 안내로 돌아가요.</p>

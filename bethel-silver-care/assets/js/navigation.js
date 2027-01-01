@@ -22,8 +22,8 @@
   var banner = `
   <header class="banner">
     <nav class="topnav" aria-label="상단 메뉴">
-      <a href="${root}index.html">HOME</a>
-      <a href="${root}admin/index.html">관리자</a>
+      <a href="${root}index.html">🏠 HOME</a>
+      <a href="${root}admin/index.html">🔒 관리자</a>
       <span class="topnav__divider" aria-hidden="true"></span>
       <div class="size-btns" role="group" aria-label="글자 크기">
         <button type="button" data-size="small" aria-pressed="false">작게</button>
@@ -31,22 +31,12 @@
         <button type="button" data-size="large" aria-pressed="false">크게</button>
       </div>
     </nav>
-    <svg class="deco deco--left" viewBox="0 0 200 236" aria-hidden="true">
-      <path d="M0 88 Q90 100 190 58" fill="none" stroke="#8a6a55" stroke-width="6" stroke-linecap="round"/>
-      <circle cx="47" cy="88" r="20" fill="#f0b3c4"/><circle cx="100" cy="94" r="24" fill="#eaa0b4"/><circle cx="155" cy="70" r="17" fill="#f6c9d6"/>
-      <circle cx="57" cy="168" r="26" fill="#f3d6b5"/><circle cx="131" cy="175" r="24" fill="#f3d6b5"/>
-      <g fill="none" stroke="#7a5a45" stroke-width="3" stroke-linecap="round"><path d="M48 164 q4 -4 8 0"/><path d="M50 174 q4 3 8 0"/><path d="M124 170 q4 -4 8 0"/><path d="M126 180 q4 3 8 0"/></g>
-      <ellipse cx="58" cy="236" rx="36" ry="22" fill="#8fb5c4" opacity=".85"/><ellipse cx="130" cy="238" rx="30" ry="20" fill="#e3a5a8" opacity=".85"/>
-    </svg>
+    <img class="deco deco--left" src="${root}assets/images/banner-left.png" alt="">
     <div class="banner__text">
       <p class="banner__sub"><span class="pink">♥</span> 희망과 <em class="pink">사랑</em>을 나누는 곳! <span class="pink">♥</span></p>
-      <h1 class="banner__title">오늘도 어르신 곁에서 <em class="pink">정성</em>을 다합니다</h1>
+      <h1 class="banner__title"><span class="pink">♥</span> 오늘도 어르신 곁에서 <em class="pink">정성</em>을 다합니다 <span class="pink">♥</span></h1>
     </div>
-    <svg class="deco deco--right" viewBox="0 0 200 236" aria-hidden="true">
-      <circle cx="43" cy="160" r="27" fill="#f3d6b5"/><circle cx="116" cy="172" r="24" fill="#f3d6b5"/>
-      <circle cx="139" cy="87" r="14" fill="#f8d3df"/><circle cx="164" cy="118" r="12" fill="#f8d3df"/>
-      <ellipse cx="44" cy="236" rx="38" ry="28" fill="#b5ab55" opacity=".85"/><ellipse cx="115" cy="238" rx="28" ry="22" fill="#8fb3bd" opacity=".85"/>
-    </svg>
+    <img class="deco deco--right" src="${root}assets/images/banner-right.png" alt="">
   </header>
   <header class="site-header">
     <div class="container"><div class="site-header__row">

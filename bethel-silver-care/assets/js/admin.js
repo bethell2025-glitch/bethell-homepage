@@ -66,9 +66,40 @@
       if (!file) { msg.textContent = '올릴 파일을 선택해 주세요.'; return; }
       if (file.size > 10 * 1024 * 1024) { msg.textContent = '파일이 너무 커요. 10MB 이하로 올려 주세요.'; return; }
       var fd = new FormData(); fd.append('type', f.dataset.upload); fd.append('file', file); msg.textContent = '올리는 중입니다…';
-      call('/api/uploads', { method: 'POST', body: fd }).then(function () { msg.textContent = '올렸어요! 홈페이지에서 확인해 보세요.'; f.reset(); }).catch(bad(msg));
+      call('/api/uploads', { method: 'POST', body: fd }).then(function () { msg.textContent = '올렸어요! 홈페이지에서 확인해 보세요.'; f.reset(); showFiles(f.dataset.upload); }).catch(bad(msg));
     });
   });
+  // 올린 식단표·계획표 목록: 바꾸기(수정) / 삭제
+  function showFiles(type) {
+    var ul = $('[data-files="' + type + '"]'); if (!ul) return;
+    var msg = $('.form-msg', ul.closest('form'));
+    fetch((((window.APP_CONFIG || {}).apiBase) || '') + '/api/uploads?type=' + type, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      ul.textContent = '';
+      (d.items || []).forEach(function (x) {
+        var li = document.createElement('li'), name = document.createElement('span');
+        var pdf = x.contentType === 'application/pdf';
+        name.textContent = new Date(x.uploadedAt).toLocaleDateString('ko-KR') + ' 등록 (' + (pdf ? 'PDF' : '사진') + ')';
+        if (!pdf) { var im = document.createElement('img'); im.src = x.url; im.alt = ''; li.appendChild(im); }
+        var pick = document.createElement('input'); pick.type = 'file'; pick.accept = 'application/pdf,image/jpeg,image/png,image/webp'; pick.hidden = true;
+        var edit = document.createElement('button'); edit.type = 'button'; edit.className = 'btn'; edit.textContent = '바꾸기';
+        edit.onclick = function () { if (ready(msg)) pick.click(); };
+        pick.onchange = function () {
+          var file = pick.files[0]; if (!file) return;
+          if (file.size > 10 * 1024 * 1024) { msg.textContent = '파일이 너무 커요. 10MB 이하로 올려 주세요.'; return; }
+          var fd = new FormData(); fd.append('type', type); fd.append('replace', x.key); fd.append('file', file); msg.textContent = '바꾸는 중입니다…';
+          call('/api/uploads', { method: 'POST', body: fd }).then(function () { msg.textContent = '바꿨어요.'; showFiles(type); }).catch(bad(msg));
+        };
+        var del = document.createElement('button'); del.type = 'button'; del.className = 'btn btn--danger'; del.textContent = '삭제';
+        del.onclick = function () {
+          if (!ready(msg) || !confirm(name.textContent + ' 파일을 삭제할까요?')) return;
+          call('/api/uploads?file=' + x.key, { method: 'DELETE' }).then(function () { msg.textContent = '삭제했어요.'; showFiles(type); }).catch(bad(msg));
+        };
+        li.append(name, edit, del, pick); ul.appendChild(li);
+      });
+      if (!ul.children.length) ul.textContent = '올린 파일이 없어요.';
+    }).catch(function () { ul.textContent = '목록을 불러오지 못했어요.'; });
+  }
+  showFiles('meal'); showFiles('program');
   document.querySelectorAll('[data-del-upload]').forEach(function (b) {
     b.addEventListener('click', function () {
       var msg = $('.form-msg', b.closest('form')); if (!ready(msg)) return;

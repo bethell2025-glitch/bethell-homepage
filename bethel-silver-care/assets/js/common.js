@@ -174,15 +174,16 @@ document.querySelectorAll('[data-latest]').forEach(function (box) {
       var it = d && d.item; if (!it || !it.url) return;
       var day = function (x) { return new Date(x.uploadedAt).toLocaleDateString('ko-KR'); };
       var screen = view, list = null;
-      if (box.dataset.latest === 'meal') { // 식단표는 올린 날짜 목록에서 골라 볼 수 있어요
+      if (box.dataset.latest === 'meal' || box.dataset.latest === 'program') { // 식단표·계획표는 올린 날짜 목록에서 골라 볼 수 있어요
         view.textContent = '';
         list = document.createElement('ul'); list.className = 'meal-list';
         screen = document.createElement('div');
-        var h = document.createElement('h2'); h.textContent = '식단표 목록';
+        var word = box.dataset.latest === 'meal' ? '식단표' : '계획표';
+        var h = document.createElement('h2'); h.textContent = word + ' 목록';
         view.append(h, list, screen);
         (d.items && d.items.length ? d.items : [d.item]).forEach(function (x, i) {
           var li = document.createElement('li'), btn = document.createElement('button');
-          btn.type = 'button'; btn.textContent = day(x) + ' 등록 식단표' + (i === 0 ? ' (최신)' : '');
+          btn.type = 'button'; btn.textContent = day(x) + ' 등록 ' + word + (i === 0 ? ' (최신)' : '');
           btn.setAttribute('aria-pressed', i === 0);
           btn.onclick = function () {
             list.querySelectorAll('button').forEach(function (o) { o.setAttribute('aria-pressed', o === btn); });
