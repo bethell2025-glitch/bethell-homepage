@@ -130,6 +130,41 @@ document.querySelectorAll('.subtabs').forEach(function (bar) {
   });
 });
 
+// ===== 파일 잠금: 올린 사진·PDF의 오른쪽 클릭, 끌어 저장, 길게 눌러 저장을 막아요 =====
+var LOCKED = '.latest__view, .gallery__list, .post, .popup, .lightbox, .box__photo, .pv__img, .tile--photo';
+['contextmenu', 'dragstart'].forEach(function (type) {
+  document.addEventListener(type, function (e) {
+    var t = e.target.nodeType === 1 ? e.target : e.target.parentElement;
+    if (t && t.closest(LOCKED)) e.preventDefault();
+  });
+});
+
+// PDF는 내려받기 버튼이 없도록 한 쪽씩 그림으로 그려서 보여줘요
+function showPdf(url, box) {
+  var CDN = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/', DATA = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
+  var fail = function () { box.textContent = '파일을 보여주지 못했어요. 새로고침하거나 1660-4382로 문의해 주세요.'; };
+  box.textContent = '불러오는 중입니다…';
+  var start = function () {
+    var lib = window.pdfjsLib;
+    lib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.worker.min.js';
+    lib.getDocument({ url: url, cMapUrl: DATA + 'cmaps/', cMapPacked: true, standardFontDataUrl: DATA + 'standard_fonts/', isEvalSupported: false }).promise.then(function (doc) {
+      box.textContent = '';
+      var chain = Promise.resolve();
+      for (var n = 1; n <= Math.min(doc.numPages, 20); n++) (function (n) {
+        chain = chain.then(function () { return doc.getPage(n); }).then(function (page) {
+          var view = page.getViewport({ scale: 1800 / page.getViewport({ scale: 1 }).width });
+          var cv = document.createElement('canvas'); cv.width = view.width; cv.height = view.height; cv.className = 'latest__page';
+          box.appendChild(cv);
+          return page.render({ canvasContext: cv.getContext('2d'), viewport: view }).promise;
+        });
+      })(n);
+      return chain;
+    }).catch(fail);
+  };
+  if (window.pdfjsLib) return start();
+  var sc = document.createElement('script'); sc.src = CDN + 'pdf.min.js'; sc.onload = start; sc.onerror = fail; document.head.appendChild(sc);
+}
+
 // 식단표·월간계획표: 관리자가 마지막으로 올린 PDF/사진을 보여줌 (없으면 기본 안내)
 document.querySelectorAll('[data-latest]').forEach(function (box) {
   var view = box.querySelector('.latest__view'), fb = box.querySelector('.latest__fallback');
@@ -143,17 +178,13 @@ document.querySelectorAll('[data-latest]').forEach(function (box) {
       meta.textContent = '마지막 등록일: ' + new Date(it.uploadedAt).toLocaleDateString('ko-KR');
       if (box.dataset.latest !== 'admission' && box.dataset.latest !== 'greeting') view.appendChild(meta);
       if (it.contentType === 'application/pdf') {
-        var fr = document.createElement('iframe');
-        fr.src = it.url; fr.title = '등록된 PDF'; fr.className = 'latest__pdf';
-        var p = document.createElement('p'); p.style.marginTop = '1rem';
-        var a = document.createElement('a');
-        a.className = 'btn'; a.href = it.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'PDF 크게 보기';
-        p.appendChild(a); view.appendChild(fr); view.appendChild(p);
-      } else {
-        var link = document.createElement('a'); link.href = it.url; link.target = '_blank'; link.rel = 'noopener';
-        var im = document.createElement('img'); im.src = it.url; im.alt = '등록된 안내 이미지'; im.className = 'latest__img';
-        link.appendChild(im); view.appendChild(link);
+        var pages = document.createElement('div'); pages.className = 'latest__pages'; view.appendChild(pages);
+        view.hidden = false; if (fb) fb.hidden = true;
+        showPdf(it.url, pages);
+        return;
       }
+      var im = document.createElement('img'); im.src = it.url; im.alt = '등록된 안내 이미지'; im.className = 'latest__img';
+      view.appendChild(im);
       view.hidden = false; if (fb) fb.hidden = true;
     })
     .catch(function () {});
@@ -260,7 +291,7 @@ document.querySelectorAll('.maptabs').forEach(function (bar) {
       .filter(function (p) { try { return localStorage.getItem('popupHide:' + p.id + p.createdAt) !== today; } catch (e) { return true; } });
     (function next() {
       var p = queue.shift(); if (!p) return;
-      var ov = mk('div', 'popup'), box = mk('div', 'popup__box'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', p.title || '안내');
+      var ov = mk('div', 'popup'), box = mk('div', 'popup__box popup__box--' + (p.size || 'm')); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', p.title || '안내');
       if (p.image) { var im = mk('img', 'popup__img'); im.src = img(p.image); im.alt = ''; box.appendChild(im); }
       if (p.title) box.appendChild(mk('h2', 'popup__title', p.title));
       if (p.body) box.appendChild(mk('p', 'popup__text', p.body));

@@ -334,7 +334,11 @@
         t.onclick = function () { var m = $('#adminMsg'); if (!ready(m)) return; call('/api/data?name=popups', json({ op: 'toggle', id: p.id, enabled: !p.enabled })).then(function () { m.textContent = '바꿨어요.'; showPopups(); }).catch(bad(m)); };
         var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn--danger btn--sm'; b.textContent = '삭제';
         b.onclick = function () { if (confirm('이 팝업을 삭제할까요?')) del('popups', p.id, showPopups); };
-        l.append(t, b); ul.appendChild(l);
+        var z = document.createElement('select'); z.setAttribute('aria-label', '팝업 크기');
+        [['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '아주 크게']].forEach(function (o) { z.add(new Option(o[1], o[0])); });
+        z.value = p.size || 'm';
+        z.onchange = function () { var m = $('#adminMsg'); if (!ready(m)) return; call('/api/data?name=popups', json({ op: 'size', id: p.id, size: z.value })).then(function () { m.textContent = '팝업 크기를 바꿨어요.'; showPopups(); }).catch(bad(m)); };
+        l.append(z, t, b); ul.appendChild(l);
       });
       if (!ul.children.length) ul.innerHTML = '<li><span>등록된 팝업이 없어요.</span></li>';
     });
@@ -350,7 +354,7 @@
     var el = uf.elements, file = el.image.files[0];
     if (!el.title.value.trim() && !el.body.value.trim() && !file) { msg.textContent = '제목, 내용, 사진 중 하나는 넣어 주세요.'; return; }
     msg.textContent = '추가 중입니다…';
-    (file ? upImg(file) : Promise.resolve('')).then(function (key) { return call('/api/data?name=popups', json({ op: 'add', title: el.title.value, body: el.body.value, image: key, until: el.until.value })); })
+    (file ? upImg(file) : Promise.resolve('')).then(function (key) { return call('/api/data?name=popups', json({ op: 'add', title: el.title.value, body: el.body.value, image: key, size: el.size.value, until: el.until.value })); })
       .then(function () { msg.textContent = '추가했어요! 켜진 상태로 첫 화면에 나와요.'; uf.reset(); showPopups(); }).catch(bad(msg));
   });
 
