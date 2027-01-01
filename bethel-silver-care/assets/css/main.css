@@ -506,3 +506,9 @@ mark { background: #FFE9A8; color: inherit; border-radius: 3px; padding: 0 .1em;
 .svc img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; }
 .svc h3 { font-size: 1.2rem; color: var(--deep); margin: 1rem .2rem .4rem; }
 .svc p { font-size: .92rem; line-height: 1.7; margin: 0 .2rem; }
+
+/* 조직도: 대표 → 시설장 사이 가운데 옆에 운영위원회 */
+.org__branch { position: relative; width: 100%; min-height: 7rem; display: flex; align-items: center; }
+.org__branch::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(50% - 1px); border-left: 2px solid #b9d6cc; }
+.org__branch::after { content: ""; position: absolute; top: 50%; left: 50%; width: 2.5rem; border-top: 2px dashed #9fc4b8; }
+.org__branch .org__node--side { margin: .8rem 0 .8rem calc(50% + 2.5rem); width: min(11rem, calc(50% - 2.5rem)); }
