@@ -320,7 +320,7 @@ a.addr { text-decoration: underline; text-underline-offset: 3px; }
 .post time { flex: none; font-size: .78rem; font-weight: 400; color: var(--muted); }
 .post__body { padding: 0 1rem 1rem; white-space: pre-wrap; font-size: .95rem; }
 .post__img { display: block; max-width: 100%; margin: 0 1rem 1rem; border-radius: 12px; cursor: zoom-in; }
-.gallery__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.gallery__list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .8rem; }
 .gallery__more { display: block; margin: 1.2rem auto 0; }
 .gallery__info { text-align: center; color: var(--muted); font-size: .9rem; margin: 1rem 0 0; }
 .tiles.tiles--grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -534,7 +534,7 @@ mark { background: #FFE9A8; color: inherit; border-radius: 3px; padding: 0 .1em;
   .pv__title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 }
 @media (max-width: 760px) {
-  .gallery__list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; align-items: start; }
+  .gallery__list { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; align-items: start; }
   .gallery__list figure { min-width: 0; }
   .gallery__list figcaption { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 }

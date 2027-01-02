@@ -292,9 +292,9 @@ document.querySelectorAll('.maptabs').forEach(function (bar) {
     get('gallery').then(function (d) {
       var items = (d.items || []).slice(); if (!items.length) return;
       items.sort(function (x, y) { return x.createdAt < y.createdAt ? -1 : 1; }); // 올라간 순서대로
-      var PER = 9, page = 0, pages = Math.ceil(items.length / PER);
-      var info = mk('p', 'gallery__info'), more = mk('button', 'btn gallery__more', '다음 9장 보기'); more.type = 'button';
-      function draw() { // 9장씩 3 x 3 배열
+      var PER = 10, page = 0, pages = Math.ceil(items.length / PER); // 한 줄 5장 x 2줄
+      var info = mk('p', 'gallery__info'), more = mk('button', 'btn gallery__more', '다음 10장 보기'); more.type = 'button';
+      function draw() { // 10장씩 5열 배열
         list.textContent = '';
         items.slice(page * PER, page * PER + PER).forEach(function (g) {
           var f = mk('figure'), im = mk('img'); im.src = img(g.key); im.alt = g.caption || ''; im.loading = 'lazy'; im.onclick = function () { zoom(img(g.key)); };
@@ -312,7 +312,9 @@ document.querySelectorAll('.maptabs').forEach(function (bar) {
   });
   document.querySelectorAll('[data-gallery-home]').forEach(function (box) {
     get('gallery').then(function (d) {
-      var items = (d.items || []).slice(0, 9); if (!items.length) return;
+      var items = (d.items || []).slice();
+      for (var i = items.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = items[i]; items[i] = items[j]; items[j] = t; } // 매번 무작위
+      items = items.slice(0, 9); if (!items.length) return;
       box.classList.add('tiles--grid3'); // 메인 사진 3 x 3
       box.textContent = '';
       items.forEach(function (g) { var t = mk('a', 'tile tile--photo'); t.href = 'gallery.html'; t.style.backgroundImage = 'url("' + img(g.key) + '")'; t.setAttribute('aria-label', g.caption || '갤러리 사진'); box.appendChild(t); });
