@@ -329,11 +329,12 @@ a.addr { text-decoration: underline; text-underline-offset: 3px; }
 .lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,.85); display: grid; place-items: center; padding: 1rem; cursor: zoom-out; }
 .lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; }
 .popup { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.5); display: grid; place-items: center; padding: 1rem; }
-.popup__box { background: #fff; border-radius: 20px; max-width: 420px; width: 100%; max-height: 90vh; overflow: auto; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+.popup__box { background: #fff; border-radius: 20px; max-width: 460px; width: 100%; max-height: 94vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+.popup__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .popup__img { display: block; width: 100%; border-radius: 20px 20px 0 0; }
 .popup__title { font-size: 1.15rem; color: var(--deep); padding: 1rem 1.2rem 0; }
 .popup__text { padding: .5rem 1.2rem 1rem; white-space: pre-wrap; font-size: .95rem; }
-.popup__bar { display: flex; border-top: 1px solid var(--light); }
+.popup__bar { display: flex; flex-shrink: 0; border-top: 1px solid var(--light); background: #fff; }
 .popup__bar button { flex: 1; padding: .8rem; font-size: .88rem; color: var(--muted); }
 .popup__bar .popup__close { font-weight: 700; color: var(--deep); border-left: 1px solid var(--light); }
 .adm-list { list-style: none; padding: 0; }
@@ -514,10 +515,10 @@ mark { background: #FFE9A8; color: inherit; border-radius: 3px; padding: 0 .1em;
 .org__branch .org__node--side { margin: .8rem 0 .8rem calc(50% + 2.5rem); width: min(11rem, calc(50% - 2.5rem)); }
 
 /* 팝업 크기 */
-.popup__box.popup__box--s { max-width: 300px; }
-.popup__box.popup__box--m { max-width: 420px; }
-.popup__box.popup__box--l { max-width: 560px; }
-.popup__box.popup__box--xl { max-width: 720px; }
+.popup__box.popup__box--s { max-width: 340px; }
+.popup__box.popup__box--m { max-width: 460px; }
+.popup__box.popup__box--l { max-width: 600px; }
+.popup__box.popup__box--xl { max-width: 780px; }
 /* 파일 잠금 */
 .latest__view, .gallery__list img, .post img, .popup img, .lightbox img, .box__photo, .pv__img, .tile--photo { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none; }
 .latest__page { display: block; width: 100%; max-width: 900px; height: auto; margin: 0 auto 1rem; border: 1px solid #cfdcd6; border-radius: 10px; background: #fff; }

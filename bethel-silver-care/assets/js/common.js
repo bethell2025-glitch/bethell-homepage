@@ -315,9 +315,10 @@ document.querySelectorAll('.maptabs').forEach(function (bar) {
     (function next() {
       var p = queue.shift(); if (!p) return;
       var ov = mk('div', 'popup'), box = mk('div', 'popup__box popup__box--' + (p.size || 'm')); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', p.title || '안내');
-      if (p.image) { var im = mk('img', 'popup__img'); im.src = img(p.image); im.alt = ''; box.appendChild(im); }
-      if (p.title) box.appendChild(mk('h2', 'popup__title', p.title));
-      if (p.body) box.appendChild(mk('p', 'popup__text', p.body));
+      var pbody = mk('div', 'popup__body'); box.appendChild(pbody); // 내용만 스크롤, 아래 버튼은 항상 보이게
+      if (p.image) { var im = mk('img', 'popup__img'); im.src = img(p.image); im.alt = ''; pbody.appendChild(im); }
+      if (p.title) pbody.appendChild(mk('h2', 'popup__title', p.title));
+      if (p.body) pbody.appendChild(mk('p', 'popup__text', p.body));
       var bar = mk('div', 'popup__bar'), hide = mk('button', '', '오늘 하루 보지 않기'), close = mk('button', 'popup__close', queue.length ? '다음' : '닫기');
       hide.type = close.type = 'button';
       hide.onclick = function () { try { localStorage.setItem('popupHide:' + p.id + p.createdAt, today); } catch (e) {} ov.remove(); next(); };
