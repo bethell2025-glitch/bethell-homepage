@@ -322,6 +322,8 @@ a.addr { text-decoration: underline; text-underline-offset: 3px; }
 .post__img { display: block; max-width: 100%; margin: 0 1rem 1rem; border-radius: 12px; cursor: zoom-in; }
 .gallery__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
 .gallery__more { display: block; margin: 1.2rem auto 0; }
+.gallery__info { text-align: center; color: var(--muted); font-size: .9rem; margin: 1rem 0 0; }
+.tiles.tiles--grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .gallery__list figure { margin: 0; }
 .gallery__list img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; cursor: zoom-in; }
 .gallery__list figcaption { font-size: .82rem; color: var(--muted); padding: .3rem .2rem; }

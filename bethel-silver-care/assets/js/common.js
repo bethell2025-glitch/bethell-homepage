@@ -291,27 +291,29 @@ document.querySelectorAll('.maptabs').forEach(function (bar) {
     var list = box.querySelector('.gallery__list'), fb = box.querySelector('.gallery__fallback');
     get('gallery').then(function (d) {
       var items = (d.items || []).slice(); if (!items.length) return;
-      var PER = 9; // 3 x 3 배열
-      function shuffle() { for (var i = items.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = items[i]; items[i] = items[j]; items[j] = t; } }
-      function draw() { // 무작위 순서로 9장씩 보여줘요
+      items.sort(function (x, y) { return x.createdAt < y.createdAt ? -1 : 1; }); // 올라간 순서대로
+      var PER = 9, page = 0, pages = Math.ceil(items.length / PER);
+      var info = mk('p', 'gallery__info'), more = mk('button', 'btn gallery__more', '다음 9장 보기'); more.type = 'button';
+      function draw() { // 9장씩 3 x 3 배열
         list.textContent = '';
-        items.slice(0, Math.min(PER, items.length)).forEach(function (g) {
+        items.slice(page * PER, page * PER + PER).forEach(function (g) {
           var f = mk('figure'), im = mk('img'); im.src = img(g.key); im.alt = g.caption || ''; im.loading = 'lazy'; im.onclick = function () { zoom(img(g.key)); };
           f.appendChild(im); if (g.caption) f.appendChild(mk('figcaption', '', g.caption)); list.appendChild(f);
         });
+        info.textContent = (page + 1) + ' / ' + pages + ' 쪽';
       }
-      shuffle(); draw();
-      if (items.length > PER) { // 사진이 9장보다 많을 때만 '다른 사진 보기' 버튼
-        var more = mk('button', 'btn gallery__more', '다른 사진 보기'); more.type = 'button';
-        more.onclick = function () { shuffle(); draw(); };
-        box.insertBefore(more, list.nextSibling);
+      draw();
+      if (pages > 1) {
+        more.onclick = function () { page = (page + 1) % pages; draw(); };
+        box.appendChild(info); box.appendChild(more);
       }
       if (fb) fb.hidden = true;
     });
   });
   document.querySelectorAll('[data-gallery-home]').forEach(function (box) {
     get('gallery').then(function (d) {
-      var items = (d.items || []).slice(0, 4); if (!items.length) return;
+      var items = (d.items || []).slice(0, 9); if (!items.length) return;
+      box.classList.add('tiles--grid3'); // 메인 사진 3 x 3
       box.textContent = '';
       items.forEach(function (g) { var t = mk('a', 'tile tile--photo'); t.href = 'gallery.html'; t.style.backgroundImage = 'url("' + img(g.key) + '")'; t.setAttribute('aria-label', g.caption || '갤러리 사진'); box.appendChild(t); });
     });
