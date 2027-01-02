@@ -290,11 +290,22 @@ document.querySelectorAll('.maptabs').forEach(function (bar) {
   document.querySelectorAll('[data-gallery]').forEach(function (box) {
     var list = box.querySelector('.gallery__list'), fb = box.querySelector('.gallery__fallback');
     get('gallery').then(function (d) {
-      var items = d.items || []; if (!items.length) return;
-      items.forEach(function (g) {
-        var f = mk('figure'), im = mk('img'); im.src = img(g.key); im.alt = g.caption || ''; im.loading = 'lazy'; im.onclick = function () { zoom(img(g.key)); };
-        f.appendChild(im); if (g.caption) f.appendChild(mk('figcaption', '', g.caption)); list.appendChild(f);
-      });
+      var items = (d.items || []).slice(); if (!items.length) return;
+      var PER = 9; // 3 x 3 배열
+      function shuffle() { for (var i = items.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = items[i]; items[i] = items[j]; items[j] = t; } }
+      function draw() { // 무작위 순서로 9장씩 보여줘요
+        list.textContent = '';
+        items.slice(0, Math.min(PER, items.length)).forEach(function (g) {
+          var f = mk('figure'), im = mk('img'); im.src = img(g.key); im.alt = g.caption || ''; im.loading = 'lazy'; im.onclick = function () { zoom(img(g.key)); };
+          f.appendChild(im); if (g.caption) f.appendChild(mk('figcaption', '', g.caption)); list.appendChild(f);
+        });
+      }
+      shuffle(); draw();
+      if (items.length > PER) { // 사진이 9장보다 많을 때만 '다른 사진 보기' 버튼
+        var more = mk('button', 'btn gallery__more', '다른 사진 보기'); more.type = 'button';
+        more.onclick = function () { shuffle(); draw(); };
+        box.insertBefore(more, list.nextSibling);
+      }
       if (fb) fb.hidden = true;
     });
   });
