@@ -292,9 +292,10 @@ document.querySelectorAll('.maptabs').forEach(function (bar) {
     get('gallery').then(function (d) {
       var items = (d.items || []).slice(); if (!items.length) return;
       items.sort(function (x, y) { return x.createdAt < y.createdAt ? -1 : 1; }); // 올라간 순서대로
-      var PER = 10, page = 0, pages = Math.ceil(items.length / PER); // 한 줄 5장 x 2줄
-      var info = mk('p', 'gallery__info'), more = mk('button', 'btn gallery__more', '다음 10장 보기'); more.type = 'button';
-      function draw() { // 10장씩 5열 배열
+      var PER = window.matchMedia('(max-width: 760px)').matches ? 12 : 25; // 컴퓨터 5장x5줄, 휴대폰 3장x4줄
+      var page = 0, pages = Math.ceil(items.length / PER);
+      var info = mk('p', 'gallery__info'), more = mk('button', 'btn gallery__more', '다음 ' + PER + '장 보기'); more.type = 'button';
+      function draw() { // 한 화면씩 배열
         list.textContent = '';
         items.slice(page * PER, page * PER + PER).forEach(function (g) {
           var f = mk('figure'), im = mk('img'); im.src = img(g.key); im.alt = g.caption || ''; im.loading = 'lazy'; im.onclick = function () { zoom(img(g.key)); };
